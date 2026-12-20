@@ -282,14 +282,14 @@ artifacts are mounted from `./data` and `./artifacts`. Settings are environment 
 pytest
 ```
 
-124 tests, run on synthetic data only, cover preprocessing, features, leakage, splits, metrics,
+133 tests, run on synthetic data only, cover preprocessing, features, leakage, splits, metrics,
 models, congestion, anomalies, spatial analysis, SHAP and the API.
 
 ```bash
 cd frontend && npx vitest run
 ```
 
-21 tests cover formatting, components, every route and each page's content.
+22 tests cover formatting, components, every route and each page's content.
 
 Notebooks `notebooks/01–05` are generated and executed by `python scripts/make_notebooks.py`.
 
