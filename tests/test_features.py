@@ -14,14 +14,15 @@ def parts(synthetic_speeds, synthetic_sensors, synthetic_distances):
 
 def test_no_future_leakage(parts):
     speeds, nbrs, sensors = parts
+    speeds = speeds.copy()
+    speeds.iloc[2990:3010, 1] = np.nan  # missing values around the cut-off
     t0 = speeds.index[3000]
-    X1, _, m1 = build.build_supervised(speeds, nbrs, sensors, horizon_steps=3)
+    origins = speeds.index[speeds.index <= t0]
+    X1, _, _ = build.build_supervised(speeds, nbrs, sensors, horizon_steps=3, timestamps=origins)
     future = speeds.copy()
     future.loc[future.index > t0] = 999.0
-    X2, _, m2 = build.build_supervised(future, nbrs, sensors, horizon_steps=3)
-    a = X1[(m1["timestamp"] <= t0).to_numpy()].reset_index(drop=True)
-    b = X2[(m2["timestamp"] <= t0).to_numpy()].reset_index(drop=True)
-    pd.testing.assert_frame_equal(a, b)
+    X2, _, _ = build.build_supervised(future, nbrs, sensors, horizon_steps=3, timestamps=origins)
+    pd.testing.assert_frame_equal(X1, X2)
 
 
 def test_target_is_value_at_t_plus_h(parts):
