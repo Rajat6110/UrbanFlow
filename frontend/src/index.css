@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "@fontsource/overpass/400.css";
+@import "@fontsource/overpass/600.css";
+@import "@fontsource/overpass/700.css";
+@import "@fontsource/public-sans/400.css";
+@import "@fontsource/public-sans/500.css";
+@import "@fontsource/public-sans/600.css";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --font-sans: "Public Sans", system-ui, sans-serif;
+  --font-display: "Overpass", "Public Sans", system-ui, sans-serif;
+
+  --color-asphalt: #1f2a36;
+  --color-asphalt-2: #2b3846;
+  --color-paper: #f3f5f7;
+  --color-surface: #ffffff;
+  --color-rule: #dde2e7;
+  --color-ink: #1b232c;
+  --color-ink-2: #5a6673;
+  --color-ink-3: #8a94a0;
+  --color-shield: #1c4f9c;
+  --color-shield-soft: #e6eef9;
+
+  /* congestion status - reserved, never reused for data series */
+  --color-free: #3a9e74;
+  --color-moderate: #e0b23a;
+  --color-heavy: #e07a2e;
+  --color-severe: #b8323a;
+  --color-nodata: #b9c0c8;
+}
+
+html {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display { font-family: var(--font-display); }
+
+:focus-visible { outline: 2px solid var(--color-shield); outline-offset: 2px; }
+
+.nodata-hatch {
+  background: repeating-linear-gradient(45deg, var(--color-nodata) 0 2px, transparent 2px 4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+.leaflet-container { font-family: var(--font-sans); background: #e8ecef; }
+/* quiet basemap so sensor colours carry the meaning */
+.uf-basemap { filter: grayscale(1) contrast(0.85) brightness(1.06); }
