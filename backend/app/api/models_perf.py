@@ -7,7 +7,7 @@ import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.app.api.deps import get_store, require_sensor
-from backend.app.schemas.common import clean, records
+from backend.app.schemas.common import clean, local_naive, records
 from backend.app.schemas.models import HorizonQ
 
 router = APIRouter(prefix="/models", tags=["models"])
@@ -39,8 +39,8 @@ def predictions(sensor_id: str, horizon_minutes: HorizonQ = HorizonQ.m30, start:
     s = ph[ph["sensor_id"] == sensor_id].sort_values("timestamp")
     model_cols = [c for c in ph.columns if c not in ("timestamp", "sensor_id", "horizon", "y_true")]
     if not s.empty:
-        end_t = pd.Timestamp(end) if end else s["timestamp"].max()
-        start_t = pd.Timestamp(start) if start else end_t - pd.Timedelta(days=2)
+        end_t = local_naive(end) if end else s["timestamp"].max()
+        start_t = local_naive(start) if start else end_t - pd.Timedelta(days=2)
         s = s[(s["timestamp"] >= start_t) & (s["timestamp"] <= end_t)]
     s = s.assign(target_time=s["timestamp"] + pd.Timedelta(minutes=horizon_minutes))
     bins = np.arange(-30, 31, 2)

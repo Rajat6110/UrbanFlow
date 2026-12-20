@@ -29,3 +29,19 @@ def clean(obj: Any) -> Any:
 
 def records(df: pd.DataFrame) -> list[dict]:
     return clean(df.to_dict(orient="records"))
+
+
+LOCAL_TZ = "America/Los_Angeles"
+
+
+def local_naive(dt) -> pd.Timestamp | None:
+    """Request datetime -> naive local (Los Angeles) Timestamp, the convention of the dataset.
+
+    Naive inputs are taken as local time; timezone-aware inputs (e.g. '...Z') are converted.
+    """
+    if dt is None:
+        return None
+    ts = pd.Timestamp(dt)
+    if ts.tzinfo is not None:
+        ts = ts.tz_convert(LOCAL_TZ).tz_localize(None)
+    return ts

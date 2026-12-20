@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.app.api.deps import get_store, require_sensor
-from backend.app.schemas.common import clean
+from backend.app.schemas.common import clean, local_naive
 from backend.app.schemas.models import ForecastRequest, ForecastResponse, HorizonQ
 from backend.app.services import forecast as svc
 
@@ -14,7 +13,7 @@ router = APIRouter(prefix="/forecast", tags=["forecast"])
 def _run(store, sensor_id, horizon, as_of, models) -> dict:
     require_sensor(store, sensor_id)
     try:
-        return clean(svc.forecast(store, sensor_id, horizon, pd.Timestamp(as_of) if as_of else None, models))
+        return clean(svc.forecast(store, sensor_id, horizon, local_naive(as_of), models))
     except svc.InsufficientDataError as e:
         raise HTTPException(422, detail=str(e)) from e
     except LookupError as e:

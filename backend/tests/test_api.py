@@ -124,3 +124,22 @@ def test_timespace_matrix(client):
 
 def test_timespace_too_long_422(client):
     assert client.get("/api/traffic/timespace?hours=200").status_code == 422
+
+
+@pytest.mark.parametrize("route", [
+    "/api/traffic/history?sensor_id=s1&start=2012-03-18T00:00:00Z&end=2012-03-19T00:00:00Z",
+    "/api/traffic/history?sensor_id=s1&start=2012-03-18T00:00:00%2B02:00&end=2012-03-19T00:00:00%2B02:00",
+    "/api/traffic/timespace?end=2012-03-19T00:00:00Z&hours=6",
+    "/api/traffic/congestion?timestamp=2012-03-18T16:00:00Z",
+    "/api/anomalies?start=2012-03-10T00:00:00Z&end=2012-03-20T00:00:00Z",
+    "/api/models/performance/predictions?sensor_id=s1&horizon_minutes=15&start=2012-03-19T00:00:00Z",
+])
+def test_timezone_aware_timestamps_accepted(client, route):
+    assert client.get(route).status_code == 200
+
+
+def test_timezone_aware_as_of_converted_to_local_time(client):
+    # 15:00 UTC on 18 March 2012 is 08:00 Pacific Daylight Time (DST began 11 March)
+    r = client.post("/api/forecast", json={"sensor_id": "s1", "horizon_minutes": 15, "as_of": "2012-03-18T15:00:00Z"})
+    assert r.status_code == 200
+    assert r.json()["as_of"] == "2012-03-18T08:00:00"

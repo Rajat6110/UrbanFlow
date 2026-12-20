@@ -7,7 +7,7 @@ import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.app.api.deps import get_store, require_sensor
-from backend.app.schemas.common import clean, records
+from backend.app.schemas.common import clean, local_naive, records
 from ml.analytics.congestion import BANDS, LEVELS
 
 router = APIRouter(prefix="/traffic", tags=["traffic"])
@@ -17,8 +17,8 @@ MAX_WINDOW = pd.Timedelta(days=14)
 @router.get("/history", summary="Observed speeds for a sensor (or the network mean) over a time window")
 def history(sensor_id: str | None = None, start: datetime | None = None, end: datetime | None = None,
             resample: Literal["5min", "15min", "1h"] = "5min", store=Depends(get_store)) -> dict:
-    end_t = pd.Timestamp(end) if end else store.latest_timestamp
-    start_t = pd.Timestamp(start) if start else end_t - pd.Timedelta(hours=24)
+    end_t = local_naive(end) if end else store.latest_timestamp
+    start_t = local_naive(start) if start else end_t - pd.Timedelta(hours=24)
     if end_t <= start_t:
         raise HTTPException(422, detail="end must be after start")
     if end_t - start_t > MAX_WINDOW:
@@ -58,7 +58,7 @@ def analytics(store=Depends(get_store)) -> dict:
 
 @router.get("/congestion", summary="Congestion level of every sensor at a timestamp (default: latest recorded)")
 def congestion(timestamp: datetime | None = None, store=Depends(get_store)) -> dict:
-    t = pd.Timestamp(timestamp).floor("5min") if timestamp else store.latest_timestamp
+    t = local_naive(timestamp).floor("5min") if timestamp else store.latest_timestamp
     if t not in store.speeds.index:
         raise HTTPException(422, detail=f"timestamp outside data period {store.speeds.index[0]} - {store.speeds.index[-1]}")
     cur = store.levels_at(t).merge(store.sensors, on="sensor_id")
@@ -75,7 +75,7 @@ def congestion(timestamp: datetime | None = None, store=Depends(get_store)) -> d
 
 @router.get("/timespace", summary="Time-space diagram: speed / free-flow ratio per sensor (rows) and 15-min interval (columns)")
 def timespace(end: datetime | None = None, hours: int = Query(24, ge=1, le=72), store=Depends(get_store)) -> dict:
-    end_t = pd.Timestamp(end).floor("15min") if end else store.latest_timestamp.floor("15min")
+    end_t = local_naive(end).floor("15min") if end else store.latest_timestamp.floor("15min")
     start_t = end_t - pd.Timedelta(hours=hours)
     order = store.corridor_order or list(store.speeds.columns)
     window = store.speeds.loc[start_t: end_t - pd.Timedelta(minutes=5), order]

@@ -3,11 +3,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-import pandas as pd
 from fastapi import APIRouter, Depends, Query
 
 from backend.app.api.deps import get_store, require_sensor
-from backend.app.schemas.common import clean, records
+from backend.app.schemas.common import clean, local_naive, records
 
 router = APIRouter(prefix="/anomalies", tags=["anomalies"])
 
@@ -25,9 +24,9 @@ def list_anomalies(sensor_id: str | None = None, category: Literal["traffic", "l
     if severity:
         df = df[df["severity"] == severity]
     if start:
-        df = df[df["timestamp"] >= pd.Timestamp(start)]
+        df = df[df["timestamp"] >= local_naive(start)]
     if end:
-        df = df[df["timestamp"] <= pd.Timestamp(end)]
+        df = df[df["timestamp"] <= local_naive(end)]
     total = len(df)
     df = df.sort_values(["timestamp", "methods_flagged"], ascending=[False, False]).head(limit)
     df = df.merge(store.sensors, on="sensor_id", how="left")
