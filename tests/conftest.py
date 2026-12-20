@@ -10,7 +10,7 @@ def make_synthetic_speeds(n_sensors: int = 6, days: int = 21, seed: int = 0) -> 
     rng = np.random.default_rng(seed)
     idx = pd.date_range("2012-03-01", periods=days * 288, freq="5min", name="timestamp")
     hour = idx.hour.to_numpy()
-    weekday = idx.dayofweek.to_numpy() < 5
+    weekday = idx.day_of_week.to_numpy() < 5
     peak = ((hour >= 7) & (hour <= 9)) | ((hour >= 16) & (hour <= 18))
     base = 62.0 - 25.0 * (peak & weekday)
     cols = {}
