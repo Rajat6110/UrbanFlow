@@ -122,7 +122,8 @@ Headlines:
   peak), while others are slow all day. This is why congestion levels are defined relative to each
   sensor's own free-flow speed.
 - Sensors within 1 km by road share speed levels (median r = 0.86), but 5-minute changes are noisy
-  (median r = 0.28). Neighbour features therefore use current state, not short-term changes.
+  (median r = 0.28). Neighbour features therefore centre on current state (neighbours' mean speed and the gap to it),
+  with a single 15-minute change term.
 - Slow sensors cluster on the corridor approaching downtown Los Angeles and on a central east–west
   corridor.
 

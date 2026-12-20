@@ -7,8 +7,8 @@ Every number here comes from `python -m ml.eda.report --dataset metr-la`, which 
 **Scope.** 207 highway loop detectors in Los Angeles County, recording speed (mph) every 5 minutes
 from 1 March to 27 June 2012. Raw zeros are treated as missing (see `docs/data_card.md`).
 The descriptive statistics use the whole period. The neighbour correlations are used to choose
-features, so they use only the training period (the first 70% of timestamps, up to
-2012-05-23 07:10).
+features, so they use only the training period (the first 70% of timestamps, i.e.
+before 2012-05-23 07:10).
 
 ---
 
@@ -134,8 +134,11 @@ For each sensor we take its 5 nearest neighbours by **road distance**:
   corridor.
 
 **Implication.** Neighbour features should use the **nearest few sensors by road distance**, not
-straight-line distance. We use the 3 nearest, at a median road distance of 1.13 km (interquartile range 0.71–1.71 km). Their value lies
-in the current state ("is the next sensor already slow?"), not in noisy short-term changes.
+straight-line distance. We use the 3 nearest, at a median road distance of 1.13 km (interquartile range 0.71–1.71 km). Most of their value
+should lie in the current state ("is the next sensor already slow?") rather than in noisy short-term
+changes. The model therefore gets the neighbours' current mean speed and the gap to it as the main
+neighbour features, plus one smoothed 15-minute change; SHAP later confirms the current speed carries
+more weight (`docs/methodology.md` §9).
 Congestion propagation is studied more carefully in Phase 5 with lagged correlation on the
 directed road graph.
 

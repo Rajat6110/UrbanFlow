@@ -36,8 +36,9 @@ value after a cut-off with 999 and rebuild the features: all feature rows at or 
 cut-off must be identical. They are.
 
 ## 3. Splits and validation
-- **Chronological 70/10/20 split.** Train runs to 2012-05-23 06:10, validation from 2012-05-23
-  07:10 to 2012-06-04 03:45, and test from 2012-06-04 04:45 to 2012-06-27 23:55.
+- **Chronological 70/10/20 split.** Forecast origins: train up to 2012-05-23 06:05, validation
+  2012-05-23 07:10 to 2012-06-04 03:40, and test from 2012-06-04 04:45 to 2012-06-27 23:55 (inclusive bounds,
+  as recorded in `metrics.json`).
 - **12-step embargo.** The 60 minutes of origins before each boundary are dropped, so no
   training target falls inside validation and no validation target falls inside test.
 - **Training period only.** Everything fitted from data is fitted on training data: the
