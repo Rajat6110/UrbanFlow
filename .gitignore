@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data and generated artifacts (reproducible via scripts/run_pipeline.py)
+data/raw/
+data/processed/
+artifacts/
+
+# Node
+node_modules/
+frontend/dist/
+coverage/
+
+# Env / local
+.env
+.superpowers/
+.DS_Store

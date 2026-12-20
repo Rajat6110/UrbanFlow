@@ -1,0 +1,7 @@
+# API runtime (the `urbanflow` ml package is installed from the repo root: pip install .)
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+pydantic-settings>=2.3
+# tests
+httpx>=0.27
