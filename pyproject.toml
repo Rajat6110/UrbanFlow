@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "urbanflow"
+version = "0.1.0"
+description = "Urban traffic intelligence and congestion forecasting on METR-LA / PeMS-BAY"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=2.0",
+  "pandas>=2.2",
+  "pyarrow>=16",
+  "tables>=3.9",
+  "scikit-learn>=1.5",
+  "xgboost>=2.1",
+  "statsmodels>=0.14",
+  "shap>=0.46",
+  "joblib>=1.4",
+  "matplotlib>=3.9",
+  "seaborn>=0.13",
+  "gdown>=5.2",
+]
+
+[project.optional-dependencies]
+ts = ["prophet>=1.1.6"]
+notebooks = ["nbformat>=5.10", "nbclient>=0.10", "ipykernel>=6.29"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+include = ["ml*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
