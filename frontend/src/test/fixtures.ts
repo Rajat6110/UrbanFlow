@@ -33,7 +33,7 @@ export const fixtures: Record<string, unknown> = {
   "/traffic/timespace": { start: ts(0), end: ts(23), resample: "15min", timestamps: [ts(1), ts(2)], sensors: [{ sensor_id: "716339", corridor_position: 0, latitude: 34.07, longitude: -118.23 }], ratio: [[0.9, 0.4]], ordering: "x" },
   "/forecast": {
     sensor_id: "716339", horizon_minutes: 30, as_of: "2012-06-27T17:00:00", target_time: "2012-06-27T17:30:00", current_speed: 25, current_level: "Severe", current_reading_imputed: false,
-    predictions: { xgboost: 27.5, persistence: 25 }, primary_model: "xgboost", actual: 29,
+    predictions: { xgboost: 27.5, persistence: 25 }, primary_model: "xgboost", actual: 29, origin_split: "train",
     congestion: { free_flow_speed: 60, predicted_level: "Severe", probabilities: { "Free flow": 0.05, Moderate: 0.1, Heavy: 0.25, Severe: 0.6 }, probability_method: "empirical" },
     history: [{ timestamp: "2012-06-27T16:55:00", speed: 26, is_future: false }, { timestamp: "2012-06-27T17:30:00", speed: 29, is_future: true }],
     explanation: { base_value: 58, prediction: 27.5, contributions: [{ feature: "lag_0", label: "Current speed", group: "Recent speed", value: 25, shap: -25 }], groups: [{ group: "Recent speed", shap: -25 }] },

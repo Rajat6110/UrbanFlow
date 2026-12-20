@@ -78,6 +78,8 @@ def forecast(store, sensor_id: str, horizon_min: int, as_of: pd.Timestamp | None
         "current_level": LEVELS[cur_lv] if cur_lv >= 0 else None,
         "current_reading_imputed": current is None,
         "predictions": preds, "primary_model": primary, "actual": actual,
+        # train/val origins were seen while fitting (or early stopping): their errors are in-sample
+        "origin_split": store.split_of(as_of),
         "congestion": {"free_flow_speed": ff, "predicted_level": LEVELS[lv] if lv >= 0 else None,
                        "probabilities": {LEVELS[k]: float(probs[k]) for k in range(4)},
                        "probability_method": "empirical validation-error distribution for this predicted level"},

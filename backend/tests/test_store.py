@@ -53,3 +53,11 @@ def test_dataset_end_has_null_actual(store):
         pytest.skip("last reading missing")
     res = fc.forecast(store, "s1", 60, t, ["persistence"])
     assert res["actual"] is None
+
+
+def test_forecast_reports_which_split_the_origin_is_in(store):
+    sp = store.split
+    early = fc.forecast(store, "s1", 15, store.speeds.index[400], ["persistence"])
+    assert early["origin_split"] == "train"
+    late = fc.forecast(store, "s1", 15, sp["test_start"] + pd.Timedelta(hours=2), ["persistence"])
+    assert late["origin_split"] == "test"

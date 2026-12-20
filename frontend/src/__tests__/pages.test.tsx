@@ -25,6 +25,11 @@ describe("page content from the API", () => {
     expect(screen.getAllByText("Current speed").length).toBeGreaterThan(0);
   });
 
+  it("forecast studio warns that training-period errors are in-sample", async () => {
+    go("/forecast?sensor=716339&h=30");
+    expect(await screen.findByText(/inside the training period/i)).toBeInTheDocument();
+  });
+
   it("latest conditions lists sensors with levels", async () => {
     go("/latest");
     expect(await screen.findByRole("link", { name: "716339" })).toBeInTheDocument();

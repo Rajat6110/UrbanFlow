@@ -65,6 +65,13 @@ export function ForecastStudio() {
       {fc.loading && !f && !fc.error && <LoadingState label="Running models" />}
       {f && (
         <>
+          {f.origin_split && f.origin_split !== "test" && (
+            <div role="note" className="mb-5 rounded-md border border-moderate/60 bg-moderate/10 px-4 py-3 text-sm">
+              <strong>{f.origin_split === "val" ? "This moment is inside the validation period" : f.origin_split === "train" ? "This moment is inside the training period" : "This moment is in the gap between data splits"}.</strong>{" "}
+              The models {f.origin_split === "train" ? "were fitted on these readings" : "were tuned on these readings"}, so the errors shown here are in-sample and look better than real forecasts would.
+              For an honest comparison pick a time from 4 June 2012 onwards (the test period).
+            </div>
+          )}
           <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
             <Panel title={`Sensor ${f.sensor_id}: ${horizon}-minute forecast from ${formatTimestamp(f.as_of)}`}
               subtitle="Recorded speed for the previous three hours. Dots show each model’s forecast for the target time.">

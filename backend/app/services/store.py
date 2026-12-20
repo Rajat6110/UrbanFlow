@@ -68,6 +68,7 @@ class ArtifactStore:
     frames: dict[str, pd.DataFrame] = field(default_factory=dict)
     latest_timestamp: pd.Timestamp | None = None
     corridor_order: list[str] = field(default_factory=list)
+    split: dict[str, pd.Timestamp] = field(default_factory=dict)
 
     @classmethod
     def load(cls, settings: Settings) -> ArtifactStore:
@@ -113,6 +114,7 @@ class ArtifactStore:
         latest = coverage[coverage >= 0.5].index.max()
         store = cls(settings.dataset, art, speeds, sensors, fc["neighbours"], fc,
                     pd.read_parquet(art / "historical_average.parquet"), ff, pools, models, js, frames, latest)
+        store.split = {k: pd.Timestamp(v) for k, v in js["metrics"].get("split", {}).items()}
         dist_path = proc / "distances.parquet"
         store.corridor_order = corridor_order(list(speeds.columns), pd.read_parquet(dist_path) if dist_path.exists() else None)
         log.info("artifact store loaded: %d models, latest recorded %s", len(models), latest)
@@ -125,6 +127,19 @@ class ArtifactStore:
         lv = classify(row.to_numpy(), ff.to_numpy())
         return pd.DataFrame({"sensor_id": row.index, "speed": row.to_numpy(), "free_flow": ff.to_numpy(),
                              "level_code": lv, "level": [LEVELS[i] if i >= 0 else None for i in lv]})
+
+    def split_of(self, t: pd.Timestamp) -> str | None:
+        """Which chronological split a forecast origin belongs to (train/val/test/embargo)."""
+        s = self.split
+        if not s:
+            return None
+        if t <= s["train_end"]:
+            return "train"
+        if s["val_start"] <= t <= s["val_end"]:
+            return "val"
+        if t >= s["test_start"]:
+            return "test"
+        return "embargo"
 
     def has_sensor(self, sensor_id: str) -> bool:
         return sensor_id in self.speeds.columns

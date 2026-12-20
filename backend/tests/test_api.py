@@ -143,3 +143,8 @@ def test_timezone_aware_as_of_converted_to_local_time(client):
     r = client.post("/api/forecast", json={"sensor_id": "s1", "horizon_minutes": 15, "as_of": "2012-03-18T15:00:00Z"})
     assert r.status_code == 200
     assert r.json()["as_of"] == "2012-03-18T08:00:00"
+
+
+def test_forecast_response_includes_origin_split(client):
+    b = client.post("/api/forecast", json={"sensor_id": "s1", "horizon_minutes": 15, "as_of": "2012-03-03T10:00:00"}).json()
+    assert b["origin_split"] == "train"

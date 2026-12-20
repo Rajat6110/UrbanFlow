@@ -88,6 +88,7 @@ export interface Forecast {
   sensor_id: string; horizon_minutes: number; as_of: string; target_time: string;
   current_speed: number | null; current_level: Level | null; current_reading_imputed: boolean;
   predictions: Record<string, number>; primary_model: string; actual: number | null;
+  origin_split: "train" | "val" | "test" | "embargo" | null;
   congestion: { free_flow_speed: number; predicted_level: Level | null; probabilities: Record<Level, number>; probability_method: string };
   history: { timestamp: string; speed: number | null; is_future: boolean }[];
   explanation: { base_value: number; prediction: number; contributions: Contribution[]; groups: { group: string; shap: number }[] } | null;

@@ -82,6 +82,8 @@ class ForecastResponse(BaseModel):
     predictions: dict[str, float]
     primary_model: str
     actual: float | None = Field(description="Observed speed at target time, if recorded (historical backtest).")
+    origin_split: Literal["train", "val", "test", "embargo"] | None = Field(
+        None, description="Split of the forecast origin. Errors are out-of-sample only for 'test'.")
     congestion: CongestionForecast
     history: list[HistoryPoint]
     explanation: Explanation | None
