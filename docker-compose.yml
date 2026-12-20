@@ -1,0 +1,32 @@
+# Usage:
+#   docker compose --profile pipeline run --rm pipeline     # download data, train, write artifacts (~30 min on 4 CPUs)
+#   docker compose up --build api web                        # dashboard on http://localhost:8080, API on :8000
+services:
+  pipeline:
+    profiles: ["pipeline"]
+    build: { context: ., target: pipeline }
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+      - ./docs/figures:/app/docs/figures
+
+  api:
+    build: { context: ., target: api }
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      URBANFLOW_DATA_DIR: /app/data
+      URBANFLOW_ARTIFACTS_DIR: /app/artifacts
+    volumes:
+      - ./data:/app/data:ro
+      - ./artifacts:/app/artifacts:ro
+    ports: ["8000:8000"]
+
+  web:
+    build: { context: ./frontend }
+    depends_on: [api]
+    ports: ["8080:80"]
