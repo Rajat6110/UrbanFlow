@@ -28,11 +28,24 @@ notebooks = ["nbformat>=5.10", "nbclient>=0.10", "ipykernel>=6.29"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [tool.setuptools.packages.find]
-include = ["ml*"]
+include = ["ml*", "backend*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "backend/tests"]
 addopts = "-q"
+# third-party deprecation noise (prophet uses pandas inplace=...)
+filterwarnings = [
+  "error",
+  "ignore:The inplace keyword",
+  "ignore:Using `httpx` with `starlette.testclient`",
+]
 
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["E501"]  # long lines allowed in data/plot code; formatter not enforced
+
+[tool.ruff.lint.per-file-ignores]
+"backend/app/api/*.py" = ["B008"]  # FastAPI Depends()/Query() defaults are idiomatic

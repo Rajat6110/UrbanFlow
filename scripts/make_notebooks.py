@@ -107,6 +107,50 @@ NOTEBOOKS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             "Xb, _, _ = build.build_supervised(fut, nbrs, sensors, 6, timestamps=origins)\n"
             "print('rows compared:', len(Xa), '| identical:', Xa.equals(Xb))"),
     ]),
+    "04": ("04_model_experiments.ipynb", [
+        (M, "# 04 · Model experiments\n\nModels are trained by `python scripts/run_pipeline.py --steps train` "
+            "(`ml/training/train.py`); this notebook reads the saved artifacts — it does not retrain — and shows the "
+            "validation results used to judge the models before the test set was looked at."),
+        (C, SETUP),
+        (C, "art = config.artifacts_dir(DATASET)\nm = json.loads((art/'metrics.json').read_text())\n"
+            "md = json.loads((art/'training_metadata.json').read_text())\n{k: md[k] for k in ['train_stride','rows','xgboost_best_iteration','versions']}"),
+        (M, "## Validation MAE (mph) by model and horizon\nValidation = 23 May – 4 June 2012. XGBoost uses it for early stopping."),
+        (C, "pd.DataFrame({h: {mod: v['val']['mae'] for mod, v in d.items()} for h, d in m['horizons'].items()}).round(3)"),
+        (M, "## Walk-forward validation (30-minute horizon)\nThree expanding-window folds, each validated on the following week; "
+            "the historical-average table is refitted per fold so no fold sees its own future."),
+        (C, "wf = m['walk_forward']\npd.DataFrame({f\"fold {f['fold']} ({f['val_start'][:10]})\": {k: v['mae'] for k, v in f['models'].items()} for f in wf['folds']}).round(3)"),
+        (C, "pd.DataFrame(wf['summary']).T.round(3)"),
+        (M, "## Native XGBoost feature importance (gain)\nA first look; SHAP in notebook 05 is the reliable view."),
+        (C, "import joblib\nfrom ml.features.build import FEATURE_COLUMNS\nxgb = joblib.load(art/'models'/'xgboost_h30.joblib')\n"
+            "imp = pd.Series(xgb.model.get_booster().get_score(importance_type='gain')).sort_values(ascending=False)\nimp.head(12).round(0)"),
+    ]),
+    "05": ("05_model_evaluation.ipynb", [
+        (M, "# 05 · Model evaluation on the held-out test period\n\nTest = 4–27 June 2012, scored once. All models are "
+            "evaluated on identical rows (observed target, recent observation available)."),
+        (C, SETUP),
+        (C, "art = config.artifacts_dir(DATASET)\nm = json.loads((art/'metrics.json').read_text())\n"
+            "rows = []\nfor h, d in m['horizons'].items():\n    for mod, v in d.items():\n"
+            "        t = v['test']; rows.append({'horizon': int(h), 'model': mod, 'MAE': t['mae'], 'RMSE': t['rmse'], 'MAPE%': t['mape'], 'R2': t['r2'], 'peak MAE': v['test_segments']['peak']['mae'], 'n': t['n']})\n"
+            "tab = pd.DataFrame(rows).set_index(['horizon','model']).round(3); tab"),
+        (C, "tab['MAE'].unstack(0).plot.bar(figsize=(8,3), title='Test MAE by model and horizon (mph)'); plt.xticks(rotation=20);"),
+        (M, "## Where are the errors? By hour of the forecast target"),
+        (C, "bh = pd.DataFrame(m['by_hour']['30']).sort_index(key=lambda i: i.astype(int))\nbh[['persistence','historical_average','linear','xgboost']].plot(figsize=(8,3), title='MAE by hour, 30-min horizon');"),
+        (M, "## By sensor"),
+        (C, "ps = pd.read_parquet(art/'per_sensor_metrics.parquet')\nw = ps[ps.horizon==30].pivot(index='sensor_id', columns='model', values='mae')\n"
+            "print('sensors where XGBoost beats persistence:', (w.xgboost < w.persistence).sum(), 'of', len(w))\nw.describe().round(2)"),
+        (M, "## Residual distribution"),
+        (C, "tp = pd.read_parquet(art/'test_predictions.parquet', columns=['horizon','y_true','xgboost','persistence'])\n"
+            "r = tp[tp.horizon==30]\nerr = pd.DataFrame({'xgboost': r.xgboost - r.y_true, 'persistence': r.persistence - r.y_true})\n"
+            "err.describe(percentiles=[.01,.05,.5,.95,.99]).round(2)"),
+        (C, "err.clip(-30,30).plot.hist(bins=60, alpha=.6, logy=True, figsize=(8,3), title='Forecast error (mph), 30-min, log count');"),
+        (M, "## Classical time-series sample and congestion classification"),
+        (C, "ts = m.get('timeseries_sample')\npd.DataFrame({h: {k: v['mae'] for k, v in d.items()} for h, d in ts['horizons'].items()}).round(3) if ts else 'run step ts'"),
+        (C, "cg = json.loads((art/'congestion.json').read_text())\n"
+            "pd.DataFrame({h: {mod: v['accuracy'] for mod, v in d.items() if isinstance(v, dict) and 'accuracy' in v} for h, d in cg['classification'].items()}).round(3)"),
+        (M, "## SHAP explanations (XGBoost, 30-minute horizon)"),
+        (C, "ex = json.loads((art/'explainability_h30.json').read_text())\npd.DataFrame(ex['features']).head(12).round(3)"),
+        (C, "pd.DataFrame(ex['groups']).round(3)"),
+    ]),
 }
 
 

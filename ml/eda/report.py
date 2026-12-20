@@ -17,6 +17,7 @@ from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 from ml import config  # noqa: E402
 from ml.eda import aggregates as agg  # noqa: E402
 from ml.features.temporal import peak_mask  # noqa: E402
+from ml.preprocessing.pipeline import load_processed  # noqa: E402,F401
 
 log = logging.getLogger(__name__)
 
@@ -38,14 +39,6 @@ def _style():
         "font.size": 9.5, "axes.titlesize": 11, "axes.titleweight": "semibold",
         "axes.titlelocation": "left", "legend.frameon": False,
     })
-
-
-def load_processed(name: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    d = config.processed_dir(name)
-    speeds = pd.read_parquet(d / "speed.parquet")
-    sensors = pd.read_parquet(d / "sensors.parquet")
-    dist = pd.read_parquet(d / "distances.parquet")
-    return speeds, sensors, dist
 
 
 def train_slice(speeds: pd.DataFrame) -> pd.DataFrame:
@@ -162,7 +155,8 @@ def write_eda(name: str, fig_dir: Path | None = None) -> dict:
     ax.plot(x, ww["weekend"], color=ORANGE, lw=2)
     ax.set(title="Network mean speed: weekday vs weekend", ylabel="Speed (mph)",
            xticks=x[::36], xticklabels=ww["time_of_day"].iloc[::36], xlim=(0, len(ww)))
-    ax.plot([], [], color=BLUE, label="Weekday"); ax.plot([], [], color=ORANGE, label="Weekend")
+    ax.plot([], [], color=BLUE, label="Weekday")
+    ax.plot([], [], color=ORANGE, label="Weekend")
     ax.legend(loc="lower left")
     _save(fig, fig_dir / f"{pfx}_weekday_weekend.png")
 
@@ -197,7 +191,8 @@ def write_eda(name: str, fig_dir: Path | None = None) -> dict:
     fig, ax = plt.subplots(figsize=(6.4, 5.4))
     im = ax.imshow(cm.to_numpy(), cmap="RdBu_r", vmin=-1, vmax=1)
     ax.set(title="Speed correlation, 30 sensors ordered west→east (train period)", xticks=[], yticks=[])
-    ax.title.set_fontsize(9.5); ax.grid(False)
+    ax.title.set_fontsize(9.5)
+    ax.grid(False)
     fig.colorbar(im, ax=ax, pad=0.01, label="Pearson r")
     _save(fig, fig_dir / f"{pfx}_correlation_matrix.png")
 
@@ -218,7 +213,7 @@ def write_eda(name: str, fig_dir: Path | None = None) -> dict:
     wk = speeds.loc["2012-04-02":"2012-04-08"] if name == "metr-la" else speeds.iloc[288 * 7: 288 * 14]
     pick = [top["sensor_id"].iloc[-1], ss.nlargest(1, "peak_mean")["sensor_id"].iloc[0]]
     fig, ax = plt.subplots(figsize=(9, 3.2))
-    for s, c in zip(pick, [ORANGE, BLUE]):
+    for s, c in zip(pick, [ORANGE, BLUE], strict=False):
         ax.plot(wk.index, wk[s], color=c, lw=1, label=f"sensor {s}")
     ax.set(title="One week of 5-minute speeds: most-congested vs least-congested sensor", ylabel="Speed (mph)")
     ax.legend(loc="lower left", ncols=2)

@@ -12,6 +12,15 @@ from ml.preprocessing import clean, ingest
 log = logging.getLogger(__name__)
 
 
+def load_processed(name: str):
+    """(speeds wide frame, sensors, distances) for a processed dataset."""
+    import pandas as pd
+
+    d = config.processed_dir(name)
+    return (pd.read_parquet(d / "speed.parquet"), pd.read_parquet(d / "sensors.parquet"),
+            pd.read_parquet(d / "distances.parquet"))
+
+
 def process_dataset(name: str) -> Path:
     spec = config.DATASETS[name]
     raw = ingest.load_speeds(spec)
