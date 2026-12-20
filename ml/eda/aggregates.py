@@ -7,6 +7,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from ml.features.spatial import nearest_by_road
 from ml.features.temporal import peak_mask
 
 
@@ -66,16 +67,6 @@ def daily_series(speeds: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame({"mean": net.resample("1D").mean(), "min_hourly": hourly.resample("1D").min()})
     out.index.name = "date"
     return out.reset_index()
-
-
-def nearest_by_road(distances: pd.DataFrame, sensor_ids, k: int) -> pd.DataFrame:
-    """k nearest sensors by road distance in either direction (self excluded)."""
-    ids = set(sensor_ids)
-    d = distances[(distances["from"] != distances["to"]) & distances["from"].isin(ids) & distances["to"].isin(ids)]
-    both = pd.concat([d, d.rename(columns={"from": "to", "to": "from"})], ignore_index=True)
-    both = both.groupby(["from", "to"], as_index=False)["cost"].min()
-    both = both.sort_values(["from", "cost"]).groupby("from").head(k)
-    return both.rename(columns={"cost": "distance_m"}).reset_index(drop=True)
 
 
 def neighbour_correlation(speeds: pd.DataFrame, distances: pd.DataFrame, k: int = 5) -> pd.DataFrame:
