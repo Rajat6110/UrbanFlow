@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 import tables
 
+from ml import config
 from ml.config import DATASETS, DatasetSpec
 from ml.preprocessing import ingest
 
@@ -56,7 +57,7 @@ def test_locations_with_and_without_header(tmp_path, monkeypatch):
     (raw / "b").mkdir(parents=True)
     (raw / "a" / "loc.csv").write_text("index,sensor_id,latitude,longitude\n0,773869,34.1,-118.3\n")
     (raw / "b" / "loc.csv").write_text("400001,37.36,-121.90\n")
-    monkeypatch.setattr(ingest, "RAW_DIR", raw)
+    monkeypatch.setattr(config, "RAW_DIR", raw)
     base = dict(h5_file="x.h5", h5_group="df", gdrive_id="", sha256="", distances_file="d.csv")
     a = ingest.load_sensor_locations(DatasetSpec(name="a", locations_file="loc.csv", locations_has_header=True, **base))
     b = ingest.load_sensor_locations(DatasetSpec(name="b", locations_file="loc.csv", locations_has_header=False, **base))
@@ -77,7 +78,7 @@ def test_distances_with_and_without_header(tmp_path, monkeypatch):
     (raw / "b").mkdir(parents=True)
     (raw / "a" / "d.csv").write_text("from,to,cost\n1201054,1201066,2610.9\n")
     (raw / "b" / "d.csv").write_text("400001,400017,812.5\n")
-    monkeypatch.setattr(ingest, "RAW_DIR", raw)
+    monkeypatch.setattr(config, "RAW_DIR", raw)
     base = dict(h5_file="x.h5", h5_group="df", gdrive_id="", sha256="", locations_file="l.csv",
                 locations_has_header=True, distances_file="d.csv")
     a = ingest.load_distances(DatasetSpec(name="a", **base))

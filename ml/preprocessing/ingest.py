@@ -16,7 +16,7 @@ import pandas as pd
 import tables
 
 from ml import config
-from ml.config import DATASETS, DCRNN_GRAPH_URL, RAW_DIR, DatasetSpec
+from ml.config import DATASETS, DCRNN_GRAPH_URL, DatasetSpec
 
 log = logging.getLogger(__name__)
 
@@ -55,7 +55,7 @@ def verify_checksum(path: Path, sha256: str) -> None:
 
 
 def load_sensor_locations(spec: DatasetSpec) -> pd.DataFrame:
-    path = RAW_DIR / spec.name / spec.locations_file
+    path = config.raw_dir(spec.name) / spec.locations_file
     if spec.locations_has_header:
         df = pd.read_csv(path, dtype={"sensor_id": str})
     else:
@@ -66,7 +66,7 @@ def load_sensor_locations(spec: DatasetSpec) -> pd.DataFrame:
 
 def load_distances(spec: DatasetSpec) -> pd.DataFrame:
     """Road-network driving distances between sensors (metres), directed."""
-    path = RAW_DIR / spec.name / spec.distances_file
+    path = config.raw_dir(spec.name) / spec.distances_file
     with open(path) as f:
         has_header = f.readline().strip().lower().startswith("from")
     df = pd.read_csv(path, header=0 if has_header else None, names=["from", "to", "cost"],
@@ -76,7 +76,7 @@ def load_distances(spec: DatasetSpec) -> pd.DataFrame:
 
 
 def load_speeds(spec: DatasetSpec) -> pd.DataFrame:
-    return read_legacy_hdf(RAW_DIR / spec.name / spec.h5_file, spec.h5_group)
+    return read_legacy_hdf(config.raw_dir(spec.name) / spec.h5_file, spec.h5_group)
 
 
 def download_dataset(name: str, force: bool = False) -> Path:
