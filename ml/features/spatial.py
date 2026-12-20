@@ -21,7 +21,7 @@ def nearest_by_road(distances: pd.DataFrame, sensor_ids, k: int) -> pd.DataFrame
 def nearest_neighbours(distances: pd.DataFrame, sensor_ids: list[str], k: int = 3) -> dict[str, list[str]]:
     pairs = nearest_by_road(distances, sensor_ids, k)
     out = {s: [] for s in sensor_ids}
-    for a, b in zip(pairs["from"], pairs["to"]):
+    for a, b in zip(pairs["from"], pairs["to"], strict=False):
         out[a].append(b)
     return out
 

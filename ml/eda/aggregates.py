@@ -77,6 +77,6 @@ def neighbour_correlation(speeds: pd.DataFrame, distances: pd.DataFrame, k: int 
     """
     pairs = nearest_by_road(distances, speeds.columns, k)
     diffs = speeds.diff()
-    pairs["corr"] = np.asarray([diffs[a].corr(diffs[b]) for a, b in zip(pairs["from"], pairs["to"])], dtype=float)
-    pairs["corr_level"] = np.asarray([speeds[a].corr(speeds[b]) for a, b in zip(pairs["from"], pairs["to"])], dtype=float)
+    pairs["corr"] = np.asarray([diffs[a].corr(diffs[b]) for a, b in zip(pairs["from"], pairs["to"], strict=False)], dtype=float)
+    pairs["corr_level"] = np.asarray([speeds[a].corr(speeds[b]) for a, b in zip(pairs["from"], pairs["to"], strict=False)], dtype=float)
     return pairs
