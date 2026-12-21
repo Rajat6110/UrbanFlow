@@ -289,20 +289,29 @@ models, congestion, anomalies, spatial analysis, SHAP and the API.
 cd frontend && npx vitest run
 ```
 
-22 tests cover formatting, components, every route and each page's content.
+Frontend tests cover formatting, components, theming, navigation, every route and each page's content.
 
 Notebooks `notebooks/01–05` are generated and executed by `python scripts/make_notebooks.py`.
 
 ## 13. Screenshots
 
+The dashboard opens in a dark operations-room theme. The light/dark switch sits at the bottom of the side menu (top bar on phones) and remembers your choice.
+
 | | |
 |---|---|
-| ![Overview](docs/screenshots/overview.png) **Overview:** the time-space diagram of the last 24 recorded hours, KPIs, the 30-minute network forecast, hotspots and anomalies | ![Forecasting studio](docs/screenshots/forecasting-studio.png) **Forecasting studio:** forecasts from every model, the actual outcome, level probabilities and a SHAP explanation |
-| ![Geographic intelligence](docs/screenshots/geographic-intelligence.png) **Geographic intelligence:** sensor-level map by latest level, chronic congestion or anomaly frequency, with hotspot clusters | ![Model performance](docs/screenshots/model-performance.png) **Model performance:** comparison table, horizons, walk-forward, classical models, confusion matrix |
+| ![Overview](docs/screenshots/overview.png) **Overview:** headline figures, then the time-space diagram of the last 24 recorded hours, network trend, 30-minute forecast, hotspots and anomalies | ![Forecasting studio](docs/screenshots/forecasting-studio.png) **Forecasting studio:** every model's forecast, the actual outcome, level probabilities and a SHAP explanation |
+| ![Geographic intelligence](docs/screenshots/geographic-intelligence.png) **Geographic intelligence:** sensor-level map by latest level, chronic congestion or anomaly frequency, with hotspot clusters | ![Model performance](docs/screenshots/model-performance.png) **Model performance:** comparison table, horizons, walk-forward, classical models, confusion matrix, SHAP |
 | ![Traffic analytics](docs/screenshots/traffic-analytics.png) **Traffic analytics** | ![Anomaly monitor](docs/screenshots/anomaly-monitor.png) **Anomaly monitor** |
-| ![Latest conditions](docs/screenshots/latest-conditions.png) **Latest recorded conditions** | |
+| ![Latest conditions](docs/screenshots/latest-conditions.png) **Latest recorded conditions** | ![Overview, light theme](docs/screenshots/overview-light.png) **Light theme** |
 
-Regenerate them with `node scripts/screenshots.mjs` while the Docker stack is running.
+On phones the side menu becomes a bottom navigation bar, and the time-space diagram groups neighbouring sensors and scrolls sideways in time:
+
+<p>
+  <img src="docs/screenshots/overview-phone.png" alt="Overview on a phone" width="260">
+  <img src="docs/screenshots/forecasting-studio-phone.png" alt="Forecasting studio on a phone" width="260">
+</p>
+
+Regenerate them with `node scripts/screenshots.mjs` while the Docker stack is running (or pass the dev-server URL, e.g. `node scripts/screenshots.mjs http://localhost:5173`).
 
 ## 14. Future improvements
 

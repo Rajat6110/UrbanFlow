@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
+const { chromium, devices } = require("playwright");
 const base = process.argv[2] ?? "http://localhost:8080";
 const out = new URL("../docs/screenshots/", import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
@@ -19,16 +19,29 @@ const PAGES = [
   ["model-performance", "/models"],
 ];
 
+// dark (default) desktop set, plus one light-theme and one phone view
+const SHOTS = [
+  ...PAGES.map(([name, path]) => ({ name, path, theme: "dark", device: "desktop" })),
+  { name: "overview-light", path: "/", theme: "light", device: "desktop" },
+  { name: "overview-phone", path: "/", theme: "dark", device: "phone" },
+  { name: "forecasting-studio-phone", path: "/forecast?sensor=717462&h=30", theme: "dark", device: "phone" },
+];
+
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
 const problems = [];
-page.on("pageerror", (e) => problems.push(e.message));
-for (const [name, path] of PAGES) {
-  await page.goto(base + path, { waitUntil: "networkidle" });
+for (const s of SHOTS) {
+  const ctx = s.device === "phone"
+    ? await browser.newContext({ ...devices["iPhone 13"] })
+    : await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
+  await ctx.addInitScript((t) => localStorage.setItem("urbanflow-theme", t), s.theme);
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => problems.push(e.message));
+  await page.goto(base + s.path, { waitUntil: "networkidle" });
   await page.waitForTimeout(1200);
-  if (await page.locator("[role=alert]").count()) problems.push(`${path}: error panel shown`);
-  await page.screenshot({ path: `${out}${name}.png` });
-  console.log("saved", name);
+  if (await page.locator("[role=alert]").count()) problems.push(`${s.path}: error panel shown`);
+  await page.screenshot({ path: `${out}${s.name}.png` });
+  console.log("saved", s.name);
+  await ctx.close();
 }
 await browser.close();
 if (problems.length) {
