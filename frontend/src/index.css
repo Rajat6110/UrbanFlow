@@ -7,33 +7,78 @@
 @import "@fontsource/public-sans/600.css";
 @import "leaflet/dist/leaflet.css";
 
+/* Theme tokens: values live in CSS variables switched by html[data-theme]; Tailwind colour
+   names point at them, so every utility (bg-surface, text-ink-2, ...) re-themes automatically. */
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-asphalt: #0b1118;
+  --c-asphalt-2: #1d2733;
+  --c-paper: #10171f;
+  --c-surface: #18212b;
+  --c-rule: #2a3644;
+  --c-ink: #e8edf2;
+  --c-ink-2: #a9b4c0;
+  --c-ink-3: #8794a3;
+  --c-shield: #7cb0ff;
+  --c-shield-soft: #1c2b40;
+  /* congestion status (reference status palette, dark steps) - never reused for data series */
+  --c-free: #0aac23;
+  --c-moderate: #fbb315;
+  --c-heavy: #f18a59;
+  --c-severe: #dc3c3d;
+  --c-nodata: #4a5563;
+  --c-rail-ink: #b9c4cf;
+  --c-rail-ink-2: #8794a3;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --c-asphalt: #1f2a36;
+  --c-asphalt-2: #2b3846;
+  --c-paper: #f3f5f7;
+  --c-surface: #ffffff;
+  --c-rule: #dde2e7;
+  --c-ink: #1b232c;
+  --c-ink-2: #5a6673;
+  --c-ink-3: #626d78;
+  --c-shield: #1c4f9c;
+  --c-shield-soft: #e6eef9;
+  --c-free: #3a9e74;
+  --c-moderate: #e0b23a;
+  --c-heavy: #e07a2e;
+  --c-severe: #b8323a;
+  --c-nodata: #b9c0c8;
+  --c-rail-ink: #c9d1da;
+  --c-rail-ink-2: #9aa6b2;
+}
+
 @theme {
   --font-sans: "Public Sans", system-ui, sans-serif;
   --font-display: "Overpass", "Public Sans", system-ui, sans-serif;
 
-  --color-asphalt: #1f2a36;
-  --color-asphalt-2: #2b3846;
-  --color-paper: #f3f5f7;
-  --color-surface: #ffffff;
-  --color-rule: #dde2e7;
-  --color-ink: #1b232c;
-  --color-ink-2: #5a6673;
-  --color-ink-3: #8a94a0;
-  --color-shield: #1c4f9c;
-  --color-shield-soft: #e6eef9;
-
-  /* congestion status - reserved, never reused for data series */
-  --color-free: #3a9e74;
-  --color-moderate: #e0b23a;
-  --color-heavy: #e07a2e;
-  --color-severe: #b8323a;
-  --color-nodata: #b9c0c8;
+  --color-asphalt: var(--c-asphalt);
+  --color-asphalt-2: var(--c-asphalt-2);
+  --color-paper: var(--c-paper);
+  --color-surface: var(--c-surface);
+  --color-rule: var(--c-rule);
+  --color-ink: var(--c-ink);
+  --color-ink-2: var(--c-ink-2);
+  --color-ink-3: var(--c-ink-3);
+  --color-shield: var(--c-shield);
+  --color-shield-soft: var(--c-shield-soft);
+  --color-free: var(--c-free);
+  --color-moderate: var(--c-moderate);
+  --color-heavy: var(--c-heavy);
+  --color-severe: var(--c-severe);
+  --color-nodata: var(--c-nodata);
+  --color-rail-ink: var(--c-rail-ink);
+  --color-rail-ink-2: var(--c-rail-ink-2);
 }
 
 html {
   font-family: var(--font-sans);
   color: var(--color-ink);
   background: var(--color-paper);
+  transition: background-color 160ms ease;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
@@ -50,6 +95,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); }
   * { transition: none !important; animation: none !important; }
 }
 
-.leaflet-container { font-family: var(--font-sans); background: #e8ecef; }
+.leaflet-container { font-family: var(--font-sans); background: var(--c-paper); }
 /* quiet basemap so sensor colours carry the meaning */
 .uf-basemap { filter: grayscale(1) contrast(0.85) brightness(1.06); }
+[data-theme="dark"] .uf-basemap { filter: grayscale(1) invert(1) contrast(0.82) brightness(0.78); }
