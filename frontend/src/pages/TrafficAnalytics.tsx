@@ -6,15 +6,17 @@ import { KpiTile } from "../components/KpiTile";
 import { PageHeader } from "../components/PageHeader";
 import { Panel } from "../components/Panel";
 import { ErrorState, LoadingState } from "../components/States";
-import { axis, grid, tooltipStyle } from "../components/charts";
+import { endLabel, useChartStyle } from "../components/charts";
 import { useApi } from "../hooks/useApi";
 import { formatDate, formatSpeed, LEVELS, levelColor } from "../lib/format";
 import { api } from "../services/api";
 import type { SensorDetail } from "../types/api";
 
-const COMPARE_COLORS = ["#257de0", "#f47230", "#00b894"];
 
 export function TrafficAnalytics() {
+  const chart = useChartStyle();
+  const colors = chart.colors;
+  const COMPARE_COLORS = [colors.series.xgboost, colors.series.persistence, colors.series.linear];
   const a = useApi(() => api.analytics(), []);
   const d = a.data;
   const [picked, setCompare] = useState<string[] | null>(null);
@@ -47,29 +49,30 @@ export function TrafficAnalytics() {
   const st = d?.stats as Record<string, number> | undefined;
   return (
     <div>
-      <PageHeader title="Traffic analytics" intro="How speed varies with the hour, the day of the week and the location, over the full recording (1 March to 27 June 2012)." />
+      <PageHeader title="Traffic analytics" intro="How speed varies with the hour, the day and the location."
+        about={<p>Aggregates cover the full recording, 1 March to 27 June 2012, and use observed readings only (missing readings are excluded, not filled).</p>} />
       {a.error && <ErrorState error={a.error} />}
       {!d ? (!a.error && <LoadingState />) : (
         <>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-md border border-rule bg-surface p-5 md:grid-cols-4">
-            <KpiTile label="Weekday peak mean" value={formatSpeed(st?.network_peak_mean)} detail="07:00–10:00 and 16:00–19:00" />
-            <KpiTile label="Off-peak mean" value={formatSpeed(st?.network_offpeak_mean)} detail="all other hours" />
-            <KpiTile label="Weekday mean" value={formatSpeed(st?.weekday_mean)} />
-            <KpiTile label="Weekend mean" value={formatSpeed(st?.weekend_mean)} />
+          <div className="mb-10 grid grid-cols-2 gap-y-6 md:grid-cols-4 md:divide-x md:divide-rule">
+            <KpiTile size="lg" label="Weekday peak mean" value={formatSpeed(st?.network_peak_mean)} detail="07:00–10:00 and 16:00–19:00" />
+            <KpiTile size="lg" label="Off-peak mean" value={formatSpeed(st?.network_offpeak_mean)} detail="all other hours" />
+            <KpiTile size="lg" label="Weekday mean" value={formatSpeed(st?.weekday_mean)} />
+            <KpiTile size="lg" label="Weekend mean" value={formatSpeed(st?.weekend_mean)} />
           </div>
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          <div className="mt-12 grid gap-10 xl:grid-cols-2">
             <Panel title="Speed by hour of day" subtitle="All sensors and days. The band covers the middle 80% of readings.">
               <div className="h-64">
                 <ResponsiveContainer>
                   <ComposedChart data={d.hourly_profile.map((h) => ({ ...h, band: [h.p10, h.p90] }))} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-                    <CartesianGrid {...grid} />
-                    <XAxis dataKey="hour" {...axis} />
-                    <YAxis {...axis} unit=" mph" width={70} domain={[0, 75]} />
-                    <Tooltip {...tooltipStyle} labelFormatter={(h) => `${String(h).padStart(2, "0")}:00`}
+                    <CartesianGrid {...chart.grid} />
+                    <XAxis dataKey="hour" {...chart.axis} />
+                    <YAxis {...chart.axis} unit=" mph" width={70} domain={[0, 75]} />
+                    <Tooltip {...chart.tooltip} labelFormatter={(h) => `${String(h).padStart(2, "0")}:00`}
                       formatter={(v, n) => [Array.isArray(v) ? `${Number(v[0]).toFixed(1)} – ${Number(v[1]).toFixed(1)} mph` : formatSpeed(Number(v)), n]} />
-                    <Area dataKey="band" name="10th–90th percentile" fill="#257de0" fillOpacity={0.15} stroke="none" />
-                    <Line dataKey="mean" name="Mean" stroke="#257de0" strokeWidth={2} dot={false} />
+                    <Area dataKey="band" name="10th–90th percentile" fill={colors.series.xgboost} fillOpacity={0.15} stroke="none" />
+                    <Line dataKey="mean" name="Mean" stroke={colors.series.xgboost} strokeWidth={2} dot={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -79,18 +82,19 @@ export function TrafficAnalytics() {
             </Panel>
           </div>
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          <div className="mt-12 grid gap-10 xl:grid-cols-2">
             <Panel title="Weekdays against weekends" subtitle="Network mean speed through the day.">
               <div className="h-64">
                 <ResponsiveContainer>
-                  <LineChart data={d.weekday_weekend} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-                    <CartesianGrid {...grid} />
-                    <XAxis dataKey="time_of_day" {...axis} interval={35} />
-                    <YAxis {...axis} unit=" mph" width={70} domain={["auto", "auto"]} />
-                    <Tooltip {...tooltipStyle} formatter={(v) => formatSpeed(Number(v))} />
-                    <Line dataKey="weekday" name="Weekday" stroke="#257de0" strokeWidth={2} dot={false} />
-                    <Line dataKey="weekend" name="Weekend" stroke="#f47230" strokeWidth={2} dot={false} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <LineChart data={d.weekday_weekend} margin={{ top: 8, right: 76, bottom: 0, left: -12 }}>
+                    <CartesianGrid {...chart.grid} />
+                    <XAxis dataKey="time_of_day" {...chart.axis} interval={35} />
+                    <YAxis {...chart.axis} unit=" mph" width={70} domain={["auto", "auto"]} />
+                    <Tooltip {...chart.tooltip} formatter={(v) => formatSpeed(Number(v))} />
+                    <Line dataKey="weekday" name="Weekday" stroke={colors.series.xgboost} strokeWidth={2} dot={false}
+                      label={endLabel(d.weekday_weekend.length, "Weekday", colors.series.xgboost, 8)} />
+                    <Line dataKey="weekend" name="Weekend" stroke={colors.series.persistence} strokeWidth={2} dot={false}
+                      label={endLabel(d.weekday_weekend.length, "Weekend", colors.series.persistence, -8)} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -105,10 +109,10 @@ export function TrafficAnalytics() {
               <div className="h-56">
                 <ResponsiveContainer>
                   <LineChart data={compareData} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-                    <CartesianGrid {...grid} />
-                    <XAxis dataKey="hour" {...axis} />
-                    <YAxis {...axis} unit=" mph" width={70} domain={[0, 75]} />
-                    <Tooltip {...tooltipStyle} formatter={(v, n) => [formatSpeed(Number(v)), `Sensor ${n}`]} labelFormatter={(h) => `${String(h).padStart(2, "0")}:00`} />
+                    <CartesianGrid {...chart.grid} />
+                    <XAxis dataKey="hour" {...chart.axis} />
+                    <YAxis {...chart.axis} unit=" mph" width={70} domain={[0, 75]} />
+                    <Tooltip {...chart.tooltip} formatter={(v, n) => [formatSpeed(Number(v)), `Sensor ${n}`]} labelFormatter={(h) => `${String(h).padStart(2, "0")}:00`} />
                     {compare.map((id, i) => <Line key={id} dataKey={id} stroke={COMPARE_COLORS[i]} strokeWidth={2} dot={false} />)}
                   </LineChart>
                 </ResponsiveContainer>
@@ -123,26 +127,26 @@ export function TrafficAnalytics() {
             </Panel>
           </div>
 
-          <Panel className="mt-5" title="Congestion through the recording" subtitle="Daily share of sensor readings at each level (hours with readings only).">
+          <Panel className="mt-12" title="Congestion through the recording" subtitle="Daily share of sensor readings at each level (hours with readings only).">
             <div className="h-64">
               <ResponsiveContainer>
                 <AreaChart data={dailyLevels} margin={{ top: 8, right: 12, bottom: 0, left: 4 }} stackOffset="expand">
-                  <CartesianGrid {...grid} />
-                  <XAxis dataKey="date" {...axis} tickFormatter={formatDate} minTickGap={40} />
-                  <YAxis {...axis} tickFormatter={(v) => `${Math.round(v * 100)}%`} width={50} />
-                  <Tooltip {...tooltipStyle} formatter={(v, n) => [`${(Number(v) * 100).toFixed(1)}%`, n]} labelFormatter={(l) => formatDate(String(l))} />
-                  {LEVELS.map((l) => <Area key={l} dataKey={l} stackId="1" stroke="#ffffff" strokeWidth={1} fill={levelColor(l)} fillOpacity={1} />)}
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <CartesianGrid {...chart.grid} />
+                  <XAxis dataKey="date" {...chart.axis} tickFormatter={formatDate} minTickGap={40} />
+                  <YAxis {...chart.axis} tickFormatter={(v) => `${Math.round(v * 100)}%`} width={50} />
+                  <Tooltip {...chart.tooltip} formatter={(v, n) => [`${(Number(v) * 100).toFixed(1)}%`, n]} labelFormatter={(l) => formatDate(String(l))} />
+                  {LEVELS.map((l) => <Area key={l} dataKey={l} stackId="1" stroke={colors.surface} strokeWidth={1} fill={levelColor(l)} fillOpacity={1} />)}
+                  <Legend {...chart.legend} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
             <div className="mt-2"><DataNote>Weekend days show as tall free-flow bands. Days with long data outages are averaged over fewer hours.</DataNote></div>
           </Panel>
 
-          <Panel className="mt-5" title="Sensors with the slowest weekday peaks">
+          <Panel className="mt-12" title="Sensors with the slowest weekday peaks">
             <div className="max-h-96 overflow-auto">
               <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-surface text-left text-ink-2"><tr className="border-b border-rule">
+                <thead className="sticky top-0 bg-paper text-left text-ink-2"><tr className="border-b border-rule">
                   <th className="py-2 font-medium">Sensor</th><th className="py-2 text-right font-medium">Peak mean</th><th className="py-2 text-right font-medium">Off-peak mean</th><th className="py-2 text-right font-medium">Peak drop</th><th className="py-2 text-right font-medium">Missing</th></tr></thead>
                 <tbody>
                   {d.sensor_ranking.map((s) => (

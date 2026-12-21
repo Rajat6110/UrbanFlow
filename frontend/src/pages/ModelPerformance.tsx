@@ -5,9 +5,10 @@ import { PageHeader } from "../components/PageHeader";
 import { Panel } from "../components/Panel";
 import { Segmented } from "../components/Segmented";
 import { ErrorState, LoadingState } from "../components/States";
-import { axis, grid, tooltipStyle } from "../components/charts";
+import { useChartStyle } from "../components/charts";
 import { useApi } from "../hooks/useApi";
-import { formatNumber, formatPct, formatTimestamp, LEVELS, MODEL_COLORS, MODEL_LABELS } from "../lib/format";
+import { formatNumber, formatPct, formatTimestamp, LEVELS, MODEL_LABELS } from "../lib/format";
+import { withAlpha } from "../lib/theme";
 import { api } from "../services/api";
 import type { Horizon, Metrics } from "../types/api";
 
@@ -16,6 +17,8 @@ const ORDER = ["persistence", "moving_average", "historical_average", "linear", 
 const label = (m: string) => MODEL_LABELS[m] ?? m;
 
 export function ModelPerformance() {
+  const chart = useChartStyle();
+  const colors = chart.colors;
   const [h, setH] = useState<Horizon>(30);
   const perf = useApi(() => api.performance(), []);
   const shap = useApi(() => api.explainability(h), [h]);
@@ -54,7 +57,8 @@ export function ModelPerformance() {
   return (
     <div>
       <PageHeader title="Model performance"
-        intro="All models were trained on 1 March to 23 May 2012, tuned on 23 May to 4 June and scored once on the held-out test period, 4 to 27 June. Errors are in mph.">
+        intro="How accurately each model forecast the held-out test period, 4 to 27 June 2012."
+        about={<p>All models were trained on 1 March to 23 May 2012, tuned on 23 May to 4 June and scored once on the test period. Every model is scored on the same rows. Errors are in mph.</p>}>
         <Segmented label="Forecast horizon" options={HORIZONS} value={h} onChange={setH} format={(v) => `${v} min`} />
       </PageHeader>
       {perf.error && <ErrorState error={perf.error} />}
@@ -71,7 +75,7 @@ export function ModelPerformance() {
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.model} className={`border-b border-rule/70 ${r.model === best?.model ? "font-semibold" : ""}`}>
-                      <td className="py-1.5"><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ background: MODEL_COLORS[r.model] }} />{label(r.model)}{["persistence", "moving_average", "historical_average"].includes(r.model) && <span className="ml-1.5 text-xs font-normal text-ink-3">baseline</span>}</td>
+                      <td className="py-1.5"><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ background: colors.series[r.model] }} />{label(r.model)}{["persistence", "moving_average", "historical_average"].includes(r.model) && <span className="ml-1.5 text-xs font-normal text-ink-3">baseline</span>}</td>
                       <td className="py-1.5 text-right">{metricCell(r.test, "mae")}</td><td className="py-1.5 text-right">{metricCell(r.test, "rmse")}</td>
                       <td className="py-1.5 text-right">{metricCell(r.test, "mape", 1)}%</td><td className="py-1.5 text-right">{metricCell(r.test, "r2", 3)}</td>
                       <td className="py-1.5 text-right">{metricCell(r.test_segments.peak, "mae")}</td><td className="py-1.5 text-right">{metricCell(r.val, "mae")}</td>
@@ -83,17 +87,17 @@ export function ModelPerformance() {
             <div className="mt-3"><DataNote>{p.evaluation_rows_note} {rows[0] ? `${rows[0].test.n.toLocaleString()} test rows.` : ""} MAPE leaves out readings below 5 mph.</DataNote></div>
           </Panel>
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          <div className="mt-12 grid gap-10 xl:grid-cols-2">
             <Panel title="Error grows with the horizon" subtitle="Test MAE by model and horizon.">
               <div className="h-64">
                 <ResponsiveContainer>
                   <BarChart data={maeByHorizon} margin={{ top: 8, right: 12, bottom: 0, left: -12 }} barCategoryGap="22%" barGap={2}>
-                    <CartesianGrid {...grid} />
-                    <XAxis dataKey="horizon" {...axis} />
-                    <YAxis {...axis} unit=" mph" width={70} />
-                    <Tooltip {...tooltipStyle} formatter={(v, n) => [`${Number(v).toFixed(2)} mph`, label(String(n))]} />
-                    {ORDER.filter((m) => maeByHorizon[0] && m in maeByHorizon[0]).map((m) => <Bar key={m} dataKey={m} name={m} fill={MODEL_COLORS[m]} radius={[3, 3, 0, 0]} />)}
-                    <Legend formatter={(v) => label(String(v))} wrapperStyle={{ fontSize: 12 }} />
+                    <CartesianGrid {...chart.grid} />
+                    <XAxis dataKey="horizon" {...chart.axis} />
+                    <YAxis {...chart.axis} unit=" mph" width={70} />
+                    <Tooltip {...chart.tooltip} formatter={(v, n) => [`${Number(v).toFixed(2)} mph`, label(String(n))]} />
+                    {ORDER.filter((m) => maeByHorizon[0] && m in maeByHorizon[0]).map((m) => <Bar key={m} dataKey={m} name={m} fill={colors.series[m]} radius={[3, 3, 0, 0]} />)}
+                    <Legend {...chart.legendWith((v) => label(v))} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -102,19 +106,25 @@ export function ModelPerformance() {
               <div className="h-64">
                 <ResponsiveContainer>
                   <LineChart data={byHour} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-                    <CartesianGrid {...grid} />
-                    <XAxis dataKey="hour" {...axis} />
-                    <YAxis {...axis} unit=" mph" width={70} />
-                    <Tooltip {...tooltipStyle} labelFormatter={(x) => `${String(x).padStart(2, "0")}:00`} formatter={(v, n) => [`${Number(v).toFixed(2)} mph`, label(String(n))]} />
-                    {["persistence", "historical_average", "xgboost"].map((m) => <Line key={m} dataKey={m} stroke={MODEL_COLORS[m]} strokeWidth={2} dot={false} />)}
-                    <Legend formatter={(v) => label(String(v))} wrapperStyle={{ fontSize: 12 }} />
+                    <CartesianGrid {...chart.grid} />
+                    <XAxis dataKey="hour" {...chart.axis} />
+                    <YAxis {...chart.axis} unit=" mph" width={70} />
+                    <Tooltip {...chart.tooltip} labelFormatter={(x) => `${String(x).padStart(2, "0")}:00`} formatter={(v, n) => [`${Number(v).toFixed(2)} mph`, label(String(n))]} />
+                    {["persistence", "historical_average", "xgboost"].map((m) => (
+                      <Line key={m} dataKey={m} stroke={colors.series[m]} strokeWidth={2} dot={false} />
+                    ))}
                   </LineChart>
                 </ResponsiveContainer>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-4 text-sm text-ink-2">
+                {["persistence", "historical_average", "xgboost"].map((m) => (
+                  <span key={m} className="flex items-center gap-2"><span className="h-0.5 w-5" style={{ background: colors.series[m] }} />{label(m)}</span>
+                ))}
               </div>
             </Panel>
           </div>
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          <div className="mt-12 grid gap-10 xl:grid-cols-2">
             <Panel title="Walk-forward validation" subtitle={p.walk_forward ? `${p.walk_forward.folds.length} expanding-window folds of ${p.walk_forward.val_days} days before the test period, ${p.walk_forward.horizon}-minute horizon.` : "Not run."}>
               {p.walk_forward && (
                 <table className="w-full text-sm">
@@ -142,20 +152,20 @@ export function ModelPerformance() {
             </Panel>
           </div>
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          <div className="mt-12 grid gap-10 xl:grid-cols-2">
             <Panel title={`Forecast against recorded speed, sensor ${sensor}`} subtitle="Last two days of the test period.">
               {preds.data ? (
                 <div className="h-64">
                   <ResponsiveContainer>
                     <LineChart data={preds.data.points} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-                      <CartesianGrid {...grid} />
-                      <XAxis dataKey="target_time" {...axis} tickFormatter={(t) => String(t).slice(11, 16)} minTickGap={50} />
-                      <YAxis {...axis} unit=" mph" width={70} domain={[0, 75]} />
-                      <Tooltip {...tooltipStyle} labelFormatter={(l) => formatTimestamp(String(l))} formatter={(v, n) => [`${Number(v).toFixed(1)} mph`, n === "y_true" ? "Recorded" : label(String(n))]} />
-                      <Line dataKey="y_true" name="y_true" stroke="#1b232c" strokeWidth={2} dot={false} />
-                      <Line dataKey="xgboost" stroke={MODEL_COLORS.xgboost} strokeWidth={1.5} dot={false} />
-                      <Line dataKey="persistence" stroke={MODEL_COLORS.persistence} strokeWidth={1.5} dot={false} />
-                      <Legend formatter={(v) => (v === "y_true" ? "Recorded" : label(String(v)))} wrapperStyle={{ fontSize: 12 }} />
+                      <CartesianGrid {...chart.grid} />
+                      <XAxis dataKey="target_time" {...chart.axis} tickFormatter={(t) => String(t).slice(11, 16)} minTickGap={50} />
+                      <YAxis {...chart.axis} unit=" mph" width={70} domain={[0, 75]} />
+                      <Tooltip {...chart.tooltip} labelFormatter={(l) => formatTimestamp(String(l))} formatter={(v, n) => [`${Number(v).toFixed(1)} mph`, n === "y_true" ? "Recorded" : label(String(n))]} />
+                      <Line dataKey="y_true" name="y_true" stroke={colors.ink} strokeWidth={2} dot={false} />
+                      <Line dataKey="xgboost" stroke={colors.series.xgboost} strokeWidth={1.5} dot={false} />
+                      <Line dataKey="persistence" stroke={colors.series.persistence} strokeWidth={1.5} dot={false} />
+                      <Legend {...chart.legendWith((v) => (v === "y_true" ? "Recorded" : label(v)))} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -165,13 +175,13 @@ export function ModelPerformance() {
               <div className="h-64">
                 <ResponsiveContainer>
                   <BarChart data={hist} margin={{ top: 8, right: 12, bottom: 0, left: -6 }} barGap={1}>
-                    <CartesianGrid {...grid} />
-                    <XAxis dataKey="bin" {...axis} unit=" mph" />
-                    <YAxis {...axis} scale="sqrt" width={64} tickFormatter={(v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
-                    <Tooltip {...tooltipStyle} labelFormatter={(b) => `${Number(b) - 1} to ${Number(b) + 1} mph`} formatter={(v, n) => [Number(v).toLocaleString(), label(String(n))]} />
-                    <Bar dataKey="xgboost" fill={MODEL_COLORS.xgboost} />
-                    <Bar dataKey="persistence" fill={MODEL_COLORS.persistence} />
-                    <Legend formatter={(v) => label(String(v))} wrapperStyle={{ fontSize: 12 }} />
+                    <CartesianGrid {...chart.grid} />
+                    <XAxis dataKey="bin" {...chart.axis} unit=" mph" />
+                    <YAxis {...chart.axis} scale="sqrt" width={64} tickFormatter={(v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
+                    <Tooltip {...chart.tooltip} labelFormatter={(b) => `${Number(b) - 1} to ${Number(b) + 1} mph`} formatter={(v, n) => [Number(v).toLocaleString(), label(String(n))]} />
+                    <Bar dataKey="xgboost" fill={colors.series.xgboost} />
+                    <Bar dataKey="persistence" fill={colors.series.persistence} />
+                    <Legend {...chart.legendWith((v) => label(v))} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -180,7 +190,7 @@ export function ModelPerformance() {
           </div>
 
           {xgbCls && (
-            <Panel className="mt-5" title="Congestion level forecasts"
+            <Panel className="mt-12" title="Congestion level forecasts"
               subtitle={`Predicted level against recorded level, ${h}-minute horizon. XGBoost gets ${formatPct(xgbCls.accuracy, 1)} of levels right (macro F1 ${xgbCls.macro_f1.toFixed(2)})${persCls ? `; persistence gets ${formatPct(persCls.accuracy, 1)} (macro F1 ${persCls.macro_f1.toFixed(2)})` : ""}.`}>
               <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
                 <table className="text-sm" aria-label="Confusion matrix">
@@ -190,7 +200,7 @@ export function ModelPerformance() {
                     const tot = row.reduce((a, b) => a + b, 0) || 1;
                     return (
                       <tr key={i}><th className="pr-2 text-left font-medium">{LEVELS[i]}</th>
-                        {row.map((v, j) => <td key={j} className="px-1 py-0.5"><div className="rounded px-2 py-1.5 text-center" style={{ background: `rgba(28,79,156,${(v / tot) * 0.85})`, color: v / tot > 0.5 ? "white" : undefined }}>{formatPct(v / tot, 0)}</div></td>)}
+                        {row.map((v, j) => <td key={j} className="px-1 py-0.5"><div className="rounded px-2 py-1.5 text-center" style={{ background: withAlpha(colors.accent, (v / tot) * 0.85), color: v / tot > 0.5 ? "white" : undefined }}>{formatPct(v / tot, 0)}</div></td>)}
                       </tr>
                     );
                   })}</tbody>
@@ -204,19 +214,19 @@ export function ModelPerformance() {
             </Panel>
           )}
 
-          <Panel className="mt-5" title="What drives the XGBoost forecasts" subtitle={shap.data ? `Average size of each input’s effect on the ${h}-minute forecast (SHAP values, ${shap.data.n_rows.toLocaleString()} test rows). Bigger means the input moves forecasts more.` : undefined}>
+          <Panel className="mt-12" title="What drives the XGBoost forecasts" subtitle={shap.data ? `Average size of each input’s effect on the ${h}-minute forecast (SHAP values, ${shap.data.n_rows.toLocaleString()} test rows). Bigger means the input moves forecasts more.` : undefined}>
             {shap.error ? <ErrorState error={shap.error} /> : !shap.data ? <LoadingState /> : (
               <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
                 <div>
                   <div className="h-80">
                     <ResponsiveContainer>
                       <BarChart data={shap.data.features.slice(0, 12)} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 0 }}>
-                        <CartesianGrid stroke="#e6eaee" horizontal={false} />
-                        <XAxis type="number" {...axis} tickFormatter={(v) => `${Number(v).toFixed(1)} mph`} />
-                        <YAxis type="category" dataKey="label" {...axis} tick={{ fill: "#5a6673", fontSize: 11.5 }} width={250} interval={0} />
-                        <Tooltip {...tooltipStyle} formatter={(v) => [`${Number(v).toFixed(2)} mph`, "Mean |SHAP|"]} />
+                        <CartesianGrid stroke={colors.grid} horizontal={false} />
+                        <XAxis type="number" {...chart.axis} tickFormatter={(v) => `${Number(v).toFixed(1)} mph`} />
+                        <YAxis type="category" dataKey="label" {...chart.axis} tick={{ fill: colors.ink2, fontSize: 11.5 }} width={280} interval={0} />
+                        <Tooltip {...chart.tooltip} formatter={(v) => [`${Number(v).toFixed(2)} mph`, "Mean |SHAP|"]} />
                         <Bar dataKey="mean_abs_shap" radius={[0, 3, 3, 0]}>
-                          {shap.data.features.slice(0, 12).map((f, i) => <Cell key={f.feature} fill={i === dep ? "#1c4f9c" : "#84b9f3"} cursor="pointer" onClick={() => setDep(Math.min(i, shap.data!.dependence.length - 1))} />)}
+                          {shap.data.features.slice(0, 12).map((f, i) => <Cell key={f.feature} fill={i === dep ? colors.accent : colors.ramp[1]} cursor="pointer" onClick={() => setDep(Math.min(i, shap.data!.dependence.length - 1))} />)}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
@@ -235,12 +245,12 @@ export function ModelPerformance() {
                       <div className="mt-2 h-72">
                         <ResponsiveContainer>
                           <ScatterChart margin={{ top: 8, right: 12, bottom: 0, left: -6 }}>
-                            <CartesianGrid {...grid} />
-                            <XAxis type="number" dataKey="x" {...axis} name={shap.data.dependence[dep].label} domain={["auto", "auto"]} />
-                            <YAxis type="number" dataKey="shap" {...axis} unit=" mph" width={72} />
+                            <CartesianGrid {...chart.grid} />
+                            <XAxis type="number" dataKey="x" {...chart.axis} name={shap.data.dependence[dep].label} domain={["auto", "auto"]} />
+                            <YAxis type="number" dataKey="shap" {...chart.axis} unit=" mph" width={72} />
                             <ZAxis range={[14, 14]} />
-                            <Tooltip {...tooltipStyle} formatter={(v) => Number(v).toFixed(2)} />
-                            <Scatter data={shap.data.dependence[dep].points} fill="#257de0" fillOpacity={0.45} />
+                            <Tooltip {...chart.tooltip} formatter={(v) => Number(v).toFixed(2)} />
+                            <Scatter data={shap.data.dependence[dep].points} fill={colors.series.xgboost} fillOpacity={0.45} />
                           </ScatterChart>
                         </ResponsiveContainer>
                       </div>

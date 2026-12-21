@@ -33,7 +33,7 @@ describe("page content from the API", () => {
   it("latest conditions lists sensors with levels", async () => {
     go("/latest");
     expect(await screen.findByRole("link", { name: "716339" })).toBeInTheDocument();
-    expect(screen.getByText(/project-defined/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/project-defined/i).length).toBeGreaterThan(0);
   });
 
   it("model performance shows the comparison table and walk-forward results", async () => {
@@ -60,4 +60,11 @@ describe("page content from the API", () => {
     expect(await screen.findByText("Hotspot clusters")).toBeInTheDocument();
     expect(screen.getByText("Cluster 1: 1 sensor")).toBeInTheDocument();
   });
+
+  it.each(["/", "/latest", "/forecast?sensor=716339&h=30", "/map", "/analytics", "/anomalies", "/models"])(
+    "%s has an About this data section", async (path) => {
+      go(path);
+      expect(await screen.findByText("About this data")).toBeInTheDocument();
+    });
+
 });

@@ -10,7 +10,7 @@ export function Panel({ title, subtitle, actions, children, className = "", vari
 }) {
   const boxed = variant === "boxed";
   return (
-    <section className={`${boxed ? "rounded-lg border border-rule bg-surface" : ""} ${className}`}>
+    <section className={`min-w-0 ${boxed ? "rounded-lg border border-rule bg-surface" : ""} ${className}`}>
       {(title || actions) && (
         <header className={`flex flex-wrap items-start justify-between gap-3 ${boxed ? "border-b border-rule px-4 py-3" : "mb-3"}`}>
           <div className="min-w-0">

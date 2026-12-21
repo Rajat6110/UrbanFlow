@@ -6,7 +6,7 @@ import { KpiTile } from "../components/KpiTile";
 import { PageHeader } from "../components/PageHeader";
 import { Panel } from "../components/Panel";
 import { ErrorState, LoadingState } from "../components/States";
-import { axis, grid, tooltipStyle } from "../components/charts";
+import { useChartStyle } from "../components/charts";
 import { useApi } from "../hooks/useApi";
 import { formatDate, formatSpeed, formatTimestamp } from "../lib/format";
 import { api } from "../services/api";
@@ -14,6 +14,7 @@ import { CATEGORY, SEVERITY_LABEL } from "../lib/anomaly";
 import type { AnomalyCategory, Severity } from "../types/api";
 
 export function AnomalyMonitor() {
+  const chart = useChartStyle();
   const sum = useApi(() => api.anomalySummary(), []);
   const [category, setCategory] = useState<AnomalyCategory | "">("traffic");
   const [severity, setSeverity] = useState<Severity | "">("high");
@@ -24,29 +25,33 @@ export function AnomalyMonitor() {
   return (
     <div>
       <PageHeader title="Anomaly monitor"
-        intro="Hours when a sensor behaved unlike its own normal pattern for that time of the week. Three detectors vote: a robust deviation score, Isolation Forest and Local Outlier Factor. Rules then separate traffic events from faulty readings." />
+        intro="Hours when a sensor behaved unlike its own normal pattern for that time of the week."
+        about={<>
+          <p>Three detectors vote on each sensor-hour: a robust deviation score, Isolation Forest and Local Outlier Factor. Each is tuned to flag about 1% of training hours. Severity is how many agree.</p>
+          <p>Rules then sort events into network slowdowns, single-sensor deviations and sensor faults. METR-LA has no incident records, so these categories cannot be checked against ground truth.</p>
+        </>} />
       {sum.error && <ErrorState error={sum.error} />}
       {!s ? (!sum.error && <LoadingState />) : (
         <>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-md border border-rule bg-surface p-5 md:grid-cols-4">
-            <KpiTile label="Anomalous sensor-hours" value={s.n_events.toLocaleString()} detail={`of ${s.sensor_hours_evaluated.toLocaleString()} evaluated`} />
+          <div className="mb-10 grid grid-cols-2 gap-y-6 md:grid-cols-4 md:divide-x md:divide-rule">
+            <KpiTile size="lg" label="Anomalous sensor-hours" value={s.n_events.toLocaleString()} detail={`of ${s.sensor_hours_evaluated.toLocaleString()} evaluated`} />
             {(Object.keys(CATEGORY) as AnomalyCategory[]).map((c) => (
-              <KpiTile key={c} label={CATEGORY[c].label} value={(s.by_category[c] ?? 0).toLocaleString()}
+              <KpiTile size="lg" key={c} label={CATEGORY[c].label} value={(s.by_category[c] ?? 0).toLocaleString()}
                 detail={c === "sensor_fault" ? Object.entries(s.fault_types).map(([k, v]) => `${v.toLocaleString()} ${k}`).join(", ") : undefined} />
             ))}
           </div>
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+          <div className="mt-12 grid gap-10 xl:grid-cols-[1.6fr_1fr]">
             <Panel title="Anomalies per day" subtitle="Stacked by category.">
               <div className="h-64">
                 <ResponsiveContainer>
                   <BarChart data={s.daily} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-                    <CartesianGrid {...grid} />
-                    <XAxis dataKey="date" {...axis} tickFormatter={formatDate} minTickGap={40} />
-                    <YAxis {...axis} width={50} />
-                    <Tooltip {...tooltipStyle} labelFormatter={(l) => formatDate(String(l))} />
+                    <CartesianGrid {...chart.grid} />
+                    <XAxis dataKey="date" {...chart.axis} tickFormatter={formatDate} minTickGap={40} />
+                    <YAxis {...chart.axis} width={50} />
+                    <Tooltip {...chart.tooltip} labelFormatter={(l) => formatDate(String(l))} />
                     {(Object.keys(CATEGORY) as AnomalyCategory[]).map((c) => <Bar key={c} dataKey={c} name={CATEGORY[c].label} stackId="a" fill={CATEGORY[c].color} />)}
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <Legend {...chart.legend} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -62,7 +67,7 @@ export function AnomalyMonitor() {
             </Panel>
           </div>
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+          <div className="mt-12 grid gap-10 xl:grid-cols-[1.6fr_1fr]">
             <Panel title="Events" subtitle={list.data ? `${list.data.returned} shown of ${list.data.total.toLocaleString()} matching, newest first` : undefined}
               actions={
                 <div className="flex flex-wrap gap-2 text-sm">
@@ -77,7 +82,7 @@ export function AnomalyMonitor() {
               {list.error ? <ErrorState error={list.error} /> : !list.data ? <LoadingState /> : (
                 <div className="max-h-[480px] overflow-auto">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-surface text-left text-ink-2"><tr className="border-b border-rule">
+                    <thead className="sticky top-0 bg-paper text-left text-ink-2"><tr className="border-b border-rule">
                       <th className="py-2 font-medium">Hour starting</th><th className="py-2 font-medium">Sensor</th><th className="py-2 font-medium">Category</th>
                       <th className="py-2 text-right font-medium">Speed</th><th className="py-2 text-right font-medium">Typical</th><th className="py-2 text-right font-medium" title="Mean robust z-score for the hour">Deviation</th><th className="py-2 pl-4 font-medium">Severity</th></tr></thead>
                     <tbody>
@@ -111,9 +116,9 @@ export function AnomalyMonitor() {
               <div className="mt-1 h-40">
                 <ResponsiveContainer>
                   <BarChart data={s.by_hour} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-                    <XAxis dataKey="hour" {...axis} interval={2} />
-                    <YAxis {...axis} width={50} />
-                    <Tooltip {...tooltipStyle} labelFormatter={(h) => `${String(h).padStart(2, "0")}:00`} />
+                    <XAxis dataKey="hour" {...chart.axis} interval={2} />
+                    <YAxis {...chart.axis} width={50} />
+                    <Tooltip {...chart.tooltip} labelFormatter={(h) => `${String(h).padStart(2, "0")}:00`} />
                     {(Object.keys(CATEGORY) as AnomalyCategory[]).map((c) => <Bar key={c} dataKey={c} name={CATEGORY[c].label} stackId="a" fill={CATEGORY[c].color} />)}
                   </BarChart>
                 </ResponsiveContainer>

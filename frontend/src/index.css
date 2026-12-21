@@ -99,3 +99,9 @@ h1, h2, h3, .font-display { font-family: var(--font-display); }
 /* quiet basemap so sensor colours carry the meaning */
 .uf-basemap { filter: grayscale(1) contrast(0.85) brightness(1.06); }
 [data-theme="dark"] .uf-basemap { filter: grayscale(1) invert(1) contrast(0.82) brightness(0.78); }
+
+[data-theme="dark"] .leaflet-tooltip { background: var(--c-surface); color: var(--c-ink); border-color: var(--c-rule); }
+[data-theme="dark"] .leaflet-tooltip-top:before { border-top-color: var(--c-rule); }
+[data-theme="dark"] .leaflet-bar a { background: var(--c-surface); color: var(--c-ink); border-color: var(--c-rule); }
+[data-theme="dark"] .leaflet-control-attribution { background: rgba(24, 33, 43, 0.85); color: var(--c-ink-2); }
+[data-theme="dark"] .leaflet-control-attribution a { color: var(--c-shield); }

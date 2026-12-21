@@ -9,7 +9,7 @@ import { PageHeader } from "../components/PageHeader";
 import { Panel } from "../components/Panel";
 import { ErrorState, LoadingState } from "../components/States";
 import { TimeSpaceDiagram } from "../components/TimeSpaceDiagram";
-import { axis, grid, tooltipStyle } from "../components/charts";
+import { useChartStyle } from "../components/charts";
 import { useApi } from "../hooks/useApi";
 import { formatClock, formatPct, formatSpeed, formatTimestamp } from "../lib/format";
 import { api } from "../services/api";
@@ -17,6 +17,8 @@ import { api } from "../services/api";
 const CATEGORY_LABEL: Record<string, string> = { traffic: "Network slowdown", local: "Single-sensor deviation", sensor_fault: "Sensor fault" };
 
 export function Overview() {
+  const chart = useChartStyle();
+  const colors = chart.colors;
   const ov = useApi(() => api.overview(), []);
   const ts = useApi(() => api.timespace({ hours: 24 }), []);
   const nav = useNavigate();
@@ -58,17 +60,17 @@ export function Overview() {
               <div className="h-60">
                 <ResponsiveContainer>
                   <LineChart data={o.trend_24h} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-                    <CartesianGrid {...grid} />
-                    <XAxis dataKey="timestamp" {...axis} tickFormatter={formatClock} minTickGap={40} />
-                    <YAxis {...axis} domain={["auto", "auto"]} unit=" mph" width={70} />
-                    <Tooltip {...tooltipStyle} labelFormatter={(l) => formatTimestamp(String(l))} formatter={(v) => formatSpeed(Number(v))} />
-                    <Line dataKey="typical" name="Typical" stroke="#8a94a0" strokeDasharray="4 3" strokeWidth={2} dot={false} />
-                    <Line dataKey="speed" name="Recorded" stroke="#257de0" strokeWidth={2} dot={false} connectNulls={false} />
+                    <CartesianGrid {...chart.grid} />
+                    <XAxis dataKey="timestamp" {...chart.axis} tickFormatter={formatClock} minTickGap={40} />
+                    <YAxis {...chart.axis} domain={["auto", "auto"]} unit=" mph" width={70} />
+                    <Tooltip {...chart.tooltip} labelFormatter={(l) => formatTimestamp(String(l))} formatter={(v) => formatSpeed(Number(v))} />
+                    <Line dataKey="typical" name="Typical" stroke={colors.ink3} strokeDasharray="4 3" strokeWidth={2} dot={false} />
+                    <Line dataKey="speed" name="Recorded" stroke={colors.series.xgboost} strokeWidth={2} dot={false} connectNulls={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
               <div className="mt-2 flex gap-5 text-sm text-ink-2">
-                <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-[#257de0]" />Recorded</span>
+                <span className="flex items-center gap-2"><span className="h-0.5 w-5" style={{ background: colors.series.xgboost }} />Recorded</span>
                 <span className="flex items-center gap-2"><span className="h-0 w-5 border-t-2 border-dashed border-ink-3" />Typical</span>
               </div>
             </Panel>

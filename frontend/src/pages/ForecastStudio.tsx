@@ -10,15 +10,17 @@ import { Segmented } from "../components/Segmented";
 import { SensorPicker } from "../components/SensorPicker";
 import { ShapBars } from "../components/ShapBars";
 import { ErrorState, LoadingState } from "../components/States";
-import { axis, grid, tooltipStyle } from "../components/charts";
+import { useChartStyle } from "../components/charts";
 import { useApi } from "../hooks/useApi";
-import { formatClock, formatPct, formatSpeed, formatTimestamp, LEVELS, levelColor, MODEL_COLORS, MODEL_LABELS } from "../lib/format";
+import { formatClock, formatPct, formatSpeed, formatTimestamp, LEVELS, levelColor, MODEL_LABELS } from "../lib/format";
 import { api } from "../services/api";
 import type { Horizon } from "../types/api";
 
 const HORIZONS = [15, 30, 60] as const;
 
 export function ForecastStudio() {
+  const cs = useChartStyle();
+  const colors = cs.colors;
   const [params, setParams] = useSearchParams();
   const sensors = useApi(() => api.sensors(), []);
   const sensor = params.get("sensor") ?? "";
@@ -48,7 +50,11 @@ export function ForecastStudio() {
   return (
     <div>
       <PageHeader title="Forecasting studio"
-        intro="Pick a detector and a horizon. Forecasts are made from the recorded data up to the chosen moment, so for past moments you can compare them with what actually happened." />
+        intro="Pick a detector and a horizon to forecast its speed from any recorded moment."
+        about={<>
+          <p>Forecasts use only data recorded up to the chosen moment, so for past moments you can compare them with what actually happened.</p>
+          <p>Models were trained on 1 March to 23 May 2012 and tuned on 23 May to 4 June. Only forecasts from 4 June onwards (the test period) show honest, out-of-sample errors.</p>
+        </>} />
       <div className="mb-5 flex flex-wrap items-end gap-4 rounded-md border border-rule bg-surface p-4">
         {sensors.data && <SensorPicker sensors={sensors.data} value={sensor} onChange={(v) => set("sensor", v)} />}
         <div className="text-sm"><span className="mb-1 block text-ink-2">Horizon</span>
@@ -72,22 +78,22 @@ export function ForecastStudio() {
               For an honest comparison pick a time from 4 June 2012 onwards (the test period).
             </div>
           )}
-          <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+          <div className="grid gap-10 xl:grid-cols-[1.5fr_1fr]">
             <Panel title={`Sensor ${f.sensor_id}: ${horizon}-minute forecast from ${formatTimestamp(f.as_of)}`}
               subtitle="Recorded speed for the previous three hours. Dots show each model’s forecast for the target time.">
               <div className="h-72">
                 <ResponsiveContainer>
                   <ComposedChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: -12 }}>
-                    <CartesianGrid {...grid} />
-                    <XAxis dataKey="t" {...axis} type="category" allowDuplicatedCategory={false} tickFormatter={formatClock} minTickGap={36} />
-                    <YAxis {...axis} domain={[0, 75]} unit=" mph" width={70} />
-                    <Tooltip {...tooltipStyle} labelFormatter={(l) => formatTimestamp(String(l))} formatter={(v, n) => [formatSpeed(Number(v)), n]} />
-                    <ReferenceLine x={f.as_of} stroke="#5a6673" strokeDasharray="3 3" label={{ value: "forecast made", fontSize: 11, fill: "#5a6673", position: "insideTopLeft" }} />
-                    <ReferenceLine y={f.congestion.free_flow_speed} stroke="#3a9e74" strokeDasharray="2 4" label={{ value: "free flow", fontSize: 11, fill: "#5a6673", position: "insideBottomLeft" }} />
-                    <Line dataKey="observed" name="Recorded" stroke="#1b232c" strokeWidth={2} dot={false} />
-                    <Line dataKey="after" name="Recorded afterwards" stroke="#8a94a0" strokeWidth={2} strokeDasharray="4 3" dot={false} />
+                    <CartesianGrid {...cs.grid} />
+                    <XAxis dataKey="t" {...cs.axis} type="category" allowDuplicatedCategory={false} tickFormatter={formatClock} minTickGap={36} />
+                    <YAxis {...cs.axis} domain={[0, 75]} unit=" mph" width={70} />
+                    <Tooltip {...cs.tooltip} labelFormatter={(l) => formatTimestamp(String(l))} formatter={(v, n) => [formatSpeed(Number(v)), n]} />
+                    <ReferenceLine x={f.as_of} stroke={colors.ink2} strokeDasharray="3 3" label={{ value: "forecast made", fontSize: 11, fill: colors.ink2, position: "insideTopRight", offset: 6 }} />
+                    <ReferenceLine y={f.congestion.free_flow_speed} stroke={colors.levels["Free flow"]} strokeDasharray="2 4" label={{ value: "free flow", fontSize: 11, fill: colors.ink2, position: "insideBottomLeft" }} />
+                    <Line dataKey="observed" name="Recorded" stroke={colors.ink} strokeWidth={2} dot={false} />
+                    <Line dataKey="after" name="Recorded afterwards" stroke={colors.ink3} strokeWidth={2} strokeDasharray="4 3" dot={false} />
                     {predPoints.filter((p) => shown.includes(p.model)).map((p) => (
-                      <Scatter key={p.model} name={MODEL_LABELS[p.model] ?? p.model} data={[{ t: p.t, v: p.v }]} dataKey="v" fill={MODEL_COLORS[p.model]} shape="circle" />
+                      <Scatter key={p.model} name={MODEL_LABELS[p.model] ?? p.model} data={[{ t: p.t, v: p.v }]} dataKey="v" fill={colors.series[p.model]} shape="circle" />
                     ))}
                     
                   </ComposedChart>
@@ -100,7 +106,7 @@ export function ForecastStudio() {
                 {models.map((m) => (
                   <label key={m} className="flex items-center gap-1.5">
                     <input type="checkbox" checked={shown.includes(m)} onChange={() => setShown((s) => s.includes(m) ? s.filter((x) => x !== m) : [...s, m])} />
-                    <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: MODEL_COLORS[m] }} />{MODEL_LABELS[m] ?? m}
+                    <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: colors.series[m] }} />{MODEL_LABELS[m] ?? m}
                   </label>
                 ))}
               </fieldset>
@@ -127,7 +133,7 @@ export function ForecastStudio() {
             </Panel>
           </div>
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          <div className="mt-12 grid gap-10 xl:grid-cols-2">
             <Panel title="Model comparison for this forecast">
               <table className="w-full text-sm">
                 <thead className="text-left text-ink-2"><tr className="border-b border-rule"><th className="py-2 font-medium">Model</th><th className="py-2 text-right font-medium">Forecast</th><th className="py-2 text-right font-medium">Error vs recorded</th><th className="py-2 text-right font-medium">Sensor test MAE</th></tr></thead>
@@ -136,7 +142,7 @@ export function ForecastStudio() {
                     const mae = detail.data?.model_metrics.find((x) => x.model === m && x.horizon === horizon)?.mae;
                     return (
                       <tr key={m} className="border-b border-rule/70">
-                        <td className="py-1.5"><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ background: MODEL_COLORS[m] }} />{MODEL_LABELS[m] ?? m}</td>
+                        <td className="py-1.5"><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ background: colors.series[m] }} />{MODEL_LABELS[m] ?? m}</td>
                         <td className="py-1.5 text-right">{formatSpeed(f.predictions[m])}</td>
                         <td className="py-1.5 text-right">{f.actual == null ? "–" : `${(f.predictions[m] - f.actual) >= 0 ? "+" : ""}${(f.predictions[m] - f.actual).toFixed(1)} mph`}</td>
                         <td className="py-1.5 text-right">{mae == null ? "–" : `${mae.toFixed(2)} mph`}</td>
@@ -164,19 +170,19 @@ export function ForecastStudio() {
         </>
       )}
       {perf.data && perf.data.points.length > 0 && (
-        <Panel className="mt-5" title="Test-period track record for this sensor" subtitle={`Recorded speed and ${horizon}-minute forecasts over the last two days of the test period, plotted at the time being forecast.`}>
+        <Panel className="mt-12" title="Test-period track record for this sensor" subtitle={`Recorded speed and ${horizon}-minute forecasts over the last two days of the test period, plotted at the time being forecast.`}>
           <div className="h-64">
             <ResponsiveContainer>
               <ComposedChart data={perf.data.points} margin={{ top: 8, right: 16, bottom: 0, left: -12 }}>
-                <CartesianGrid {...grid} />
-                <XAxis dataKey="target_time" {...axis} tickFormatter={(t) => `${formatClock(t)}`} minTickGap={50} />
-                <YAxis {...axis} domain={[0, 75]} unit=" mph" width={70} />
-                <Tooltip {...tooltipStyle} labelFormatter={(l) => formatTimestamp(String(l))} formatter={(v, n) => [formatSpeed(Number(v)), n]} />
-                <Line dataKey="y_true" name="Recorded" stroke="#1b232c" strokeWidth={2} dot={false} />
+                <CartesianGrid {...cs.grid} />
+                <XAxis dataKey="target_time" {...cs.axis} tickFormatter={(t) => `${formatClock(t)}`} minTickGap={50} />
+                <YAxis {...cs.axis} domain={[0, 75]} unit=" mph" width={70} />
+                <Tooltip {...cs.tooltip} labelFormatter={(l) => formatTimestamp(String(l))} formatter={(v, n) => [formatSpeed(Number(v)), n]} />
+                <Line dataKey="y_true" name="Recorded" stroke={colors.ink} strokeWidth={2} dot={false} />
                 {["xgboost", "persistence"].filter((m) => perf.data!.models.includes(m)).map((m) => (
-                  <Line key={m} dataKey={m} name={MODEL_LABELS[m]} stroke={MODEL_COLORS[m]} strokeWidth={1.5} dot={false} />
+                  <Line key={m} dataKey={m} name={MODEL_LABELS[m]} stroke={colors.series[m]} strokeWidth={1.5} dot={false} />
                 ))}
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Legend {...cs.legend} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>

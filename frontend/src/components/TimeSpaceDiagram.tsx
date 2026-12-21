@@ -26,7 +26,7 @@ export function TimeSpaceDiagram({ data, height = 300, onSelect }: { data: TimeS
   const canvas = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState(800);
-  const [hover, setHover] = useState<{ x: number; y: number; row: number; col: number } | null>(null);
+  const [hover, setHover] = useState<{ x: number; y: number; row: number; col: number; scroll: number } | null>(null);
 
   useEffect(() => {
     const el = wrap.current;
@@ -85,7 +85,7 @@ export function TimeSpaceDiagram({ data, height = 300, onSelect }: { data: TimeS
     const col = Math.floor((x / width) * cols);
     const row = Math.floor((y / plotH) * rows);
     if (row < 0 || row >= rows || col < 0 || col >= cols) return setHover(null);
-    setHover({ x, y, row, col });
+    setHover({ x, y, row, col, scroll: wrap.current?.scrollLeft ?? 0 });
   };
 
   const h = hover && {
@@ -93,7 +93,6 @@ export function TimeSpaceDiagram({ data, height = 300, onSelect }: { data: TimeS
     t: data.timestamps[hover.col],
     r: grid[hover.row][hover.col],
   };
-  const scrollLeft = wrap.current?.scrollLeft ?? 0;
   return (
     <div ref={wrap} className="relative overflow-x-auto">
       <canvas ref={canvas} style={{ width, height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)}
@@ -101,7 +100,7 @@ export function TimeSpaceDiagram({ data, height = 300, onSelect }: { data: TimeS
         role="img" aria-label={`Time-space diagram of congestion level for ${data.sensors.length} sensors over ${cols} fifteen-minute intervals`} />
       {h && (
         <div className="pointer-events-none absolute z-10 rounded-md border border-rule bg-surface px-2.5 py-1.5 text-xs text-ink shadow-lg"
-          style={{ left: Math.min(hover!.x + 12, scrollLeft + viewport - 200), top: Math.max(hover!.y - 58, 0) }}>
+          style={{ left: Math.min(hover!.x + 12, hover!.scroll + viewport - 200), top: Math.max(hover!.y - 58, 0) }}>
           <div className="font-semibold">
             {h.sensors.length === 1 ? `Sensor ${h.sensors[0].sensor_id}` : `Sensors ${h.sensors[0].sensor_id} and ${h.sensors.length - 1} more`}
           </div>

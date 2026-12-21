@@ -1,8 +1,11 @@
+import { useTheme } from "../hooks/useTheme";
+import { themeColors } from "../lib/theme";
 import type { Contribution } from "../types/api";
 import { formatNumber } from "../lib/format";
 
 /** Diverging bars of SHAP contributions (mph). Positive raises the forecast speed, negative lowers it. */
 export function ShapBars({ items, max }: { items: Contribution[]; max?: number }) {
+  const colors = themeColors(useTheme().theme);
   const m = max ?? Math.max(...items.map((c) => Math.abs(c.shap)), 0.01);
   return (
     <ul className="space-y-1.5 text-sm">
@@ -15,7 +18,7 @@ export function ShapBars({ items, max }: { items: Contribution[]; max?: number }
             <span className="relative h-3.5">
               <span className="absolute inset-y-0 left-1/2 w-px bg-ink-3" />
               <span className="absolute inset-y-0 rounded-sm" style={{
-                left: pos ? "50%" : `${50 - w}%`, width: `${w}%`, background: pos ? "#257de0" : "#f47230",
+                left: pos ? "50%" : `${50 - w}%`, width: `${w}%`, background: pos ? colors.series.xgboost : colors.series.persistence,
               }} />
             </span>
             <span className="whitespace-nowrap text-right">{pos ? "+" : "−"}{Math.abs(c.shap).toFixed(1)} mph</span>

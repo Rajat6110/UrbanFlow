@@ -1,13 +1,17 @@
 import { useState } from "react";
+import { useTheme } from "../hooks/useTheme";
+import { themeColors } from "../lib/theme";
 
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const RAMP = ["#0e3d7e", "#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"]; // dark = slow
 
 /** Mean speed by weekday and hour; darker cells are slower. Hover for the value. */
 export function DayHourHeatmap({ cells }: { cells: { dow: number; hour: number; mean_speed: number | null }[] }) {
+  const colors = themeColors(useTheme().theme);
+  const RAMP = colors.ramp; // low -> high slowness
   const vals = cells.map((c) => c.mean_speed).filter((v): v is number => v != null);
   const lo = Math.min(...vals), hi = Math.max(...vals);
-  const color = (v: number | null) => v == null ? "#e3e7eb" : RAMP[Math.min(RAMP.length - 1, Math.floor(((v - lo) / (hi - lo || 1)) * RAMP.length))];
+  // slower = stronger colour, in both themes
+  const color = (v: number | null) => v == null ? colors.empty : RAMP[Math.min(RAMP.length - 1, Math.floor(((hi - v) / (hi - lo || 1)) * RAMP.length))];
   const [hover, setHover] = useState<string | null>(null);
   return (
     <div>
@@ -27,7 +31,7 @@ export function DayHourHeatmap({ cells }: { cells: { dow: number; hour: number; 
         ))}
       </div>
       <div className="mt-2 flex items-center justify-between text-xs text-ink-2">
-        <span className="flex items-center gap-1">{hi.toFixed(0)} mph{[...RAMP].reverse().map((c) => <span key={c} className="h-3 w-4 rounded-sm" style={{ background: c }} />)}{lo.toFixed(0)} mph</span>
+        <span className="flex items-center gap-1">{hi.toFixed(0)} mph{RAMP.map((c) => <span key={c} className="h-3 w-4 rounded-sm" style={{ background: c }} />)}{lo.toFixed(0)} mph</span>
         <span aria-live="polite">{hover ?? "Hover a cell for its value"}</span>
       </div>
     </div>

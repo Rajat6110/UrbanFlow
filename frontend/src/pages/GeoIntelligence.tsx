@@ -9,17 +9,21 @@ import { Panel } from "../components/Panel";
 import { Segmented } from "../components/Segmented";
 import { ErrorState, LoadingState } from "../components/States";
 import { useApi } from "../hooks/useApi";
-import { formatPct, formatSpeed, formatTimestamp, LEVEL_HEX } from "../lib/format";
+import { formatPct, formatSpeed, formatTimestamp } from "../lib/format";
+import { useTheme } from "../hooks/useTheme";
+import { themeColors } from "../lib/theme";
 import { api } from "../services/api";
 
 const VIEWS = ["latest", "chronic", "anomalies"] as const;
 type View = (typeof VIEWS)[number];
 const VIEW_LABEL: Record<View, string> = { latest: "Latest reading", chronic: "Chronic congestion", anomalies: "Anomaly frequency" };
-// sequential single-hue ramp (light = low, dark = high) for magnitudes
-const RAMP = ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"];
-const ramp = (v: number, max: number) => RAMP[Math.min(RAMP.length - 1, Math.floor((v / (max || 1)) * RAMP.length))];
 
 export function GeoIntelligence() {
+  const { theme } = useTheme();
+  const colors = themeColors(theme);
+  // sequential single-hue ramp for magnitudes (low -> high), theme-specific steps
+  const RAMP = colors.ramp;
+  const ramp = (v: number, max: number) => RAMP[Math.min(RAMP.length - 1, Math.floor((v / (max || 1)) * RAMP.length))];
   const [params, setParams] = useSearchParams();
   const view = (params.get("view") as View) || "latest";
   const selected = params.get("sensor");
@@ -42,8 +46,8 @@ export function GeoIntelligence() {
 
   const s = useMemo(() => sensors.data ?? [], [sensors.data]);
   const center: [number, number] = s.length ? [s.reduce((a, x) => a + x.latitude, 0) / s.length, s.reduce((a, x) => a + x.longitude, 0) / s.length] : [34.13, -118.35];
-  const colorOf = (x: (typeof s)[number]) => view === "latest" ? LEVEL_HEX[x.latest_level ?? "none"]
-    : view === "chronic" ? ramp(x.share_heavy_severe_peak, 0.8) : (anomalyCount.has(x.sensor_id) ? ramp(anomalyCount.get(x.sensor_id)!, maxAnom) : "#e3e7eb");
+  const colorOf = (x: (typeof s)[number]) => view === "latest" ? colors.levels[x.latest_level ?? "none"]
+    : view === "chronic" ? ramp(x.share_heavy_severe_peak, 0.8) : (anomalyCount.has(x.sensor_id) ? ramp(anomalyCount.get(x.sensor_id)!, maxAnom) : colors.empty);
   const sel = s.find((x) => x.sensor_id === selected);
   const clusters = useMemo(() => {
     const m = new Map<number, number>();
@@ -54,12 +58,13 @@ export function GeoIntelligence() {
   return (
     <div>
       <PageHeader title="Geographic intelligence"
-        intro="Detector locations across Los Angeles. Every value is a measurement at one sensor point; nothing is interpolated onto the roads between them.">
+        intro="Where congestion sits across the Los Angeles detector network."
+        about={<p>Every value is a measurement at one sensor point; nothing is interpolated onto the roads between them. Base map © OpenStreetMap contributors.</p>}>
         <Segmented label="Map colouring" options={VIEWS} value={view} onChange={(v) => set("view", v)} format={(v) => VIEW_LABEL[v]} />
       </PageHeader>
       {sensors.error && <ErrorState error={sensors.error} />}
       {!sensors.data ? (!sensors.error && <LoadingState />) : (
-        <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
+        <div className="grid gap-10 xl:grid-cols-[1fr_360px]">
           <Panel title={VIEW_LABEL[view]} subtitle={view === "latest" ? `Congestion level at ${formatTimestamp(s[0]?.latest_timestamp)}` : view === "chronic" ? "Share of weekday-peak readings at heavy or severe, 1 March to 27 June 2012. Ringed sensors belong to a hotspot cluster." : "Detected traffic and single-sensor anomaly events per sensor (top 15 sensors shaded)."}
             actions={view === "latest" ? <LevelLegend /> : (
               <div className="flex items-center gap-2 text-xs text-ink-2">Low{RAMP.map((c) => <span key={c} className="h-3 w-5 rounded-sm" style={{ background: c }} />)}High</div>)}>
@@ -68,11 +73,11 @@ export function GeoIntelligence() {
                 <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" className="uf-basemap"
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' />
                 {sel && detail.data?.neighbours.map((n) => (
-                  <Polyline key={n.sensor_id} positions={[[sel.latitude, sel.longitude], [n.latitude, n.longitude]]} pathOptions={{ color: "#1c4f9c", weight: 2, dashArray: "4 4" }} />
+                  <Polyline key={n.sensor_id} positions={[[sel.latitude, sel.longitude], [n.latitude, n.longitude]]} pathOptions={{ color: colors.accent, weight: 2, dashArray: "4 4" }} />
                 ))}
                 {s.map((x) => (
                   <CircleMarker key={x.sensor_id} center={[x.latitude, x.longitude]} radius={x.sensor_id === selected ? 10 : 6}
-                    pathOptions={{ color: x.sensor_id === selected ? "#1b232c" : view === "chronic" && x.cluster >= 0 ? "#b8323a" : "#ffffff", weight: x.sensor_id === selected || (view === "chronic" && x.cluster >= 0) ? 2.5 : 1.5, fillColor: colorOf(x), fillOpacity: 0.95 }}
+                    pathOptions={{ color: x.sensor_id === selected ? colors.ink : view === "chronic" && x.cluster >= 0 ? colors.levels.Severe : colors.surface, weight: x.sensor_id === selected || (view === "chronic" && x.cluster >= 0) ? 2.5 : 1.5, fillColor: colorOf(x), fillOpacity: 0.95 }}
                     eventHandlers={{ click: () => set("sensor", x.sensor_id) }}>
                     <LTooltip>
                       <strong>Sensor {x.sensor_id}</strong><br />

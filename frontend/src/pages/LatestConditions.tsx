@@ -38,7 +38,8 @@ export function LatestConditions() {
   return (
     <div>
       <PageHeader title="Latest recorded conditions"
-        intro="Speed and congestion level at every detector for a single 5-minute reading. The dataset ends on 27 June 2012, so the default view is the last recorded reading, not live traffic.">
+        intro="Speed and congestion level at every detector for one 5-minute reading."
+        about={<p>The dataset ends on 27 June 2012, so the default view is the last recorded reading, not live traffic. Levels compare each reading with that sensor’s own free-flow speed (project-defined).</p>}>
         <label className="text-sm">
           <span className="block text-ink-2">Show another moment</span>
           <input type="datetime-local" step={300} className="mt-1 rounded border border-rule bg-surface px-2 py-1.5"
@@ -53,7 +54,7 @@ export function LatestConditions() {
             <LevelBar label="Sensors by congestion level" dist={dist} />
             <div className="mt-3"><DataNote>{s.definition.note} A sensor is free flowing at 85% of its free-flow speed or more, moderate from 65%, heavy from 45%, severe below that.</DataNote></div>
           </Panel>
-          <Panel className="mt-5" title="Sensor readings" subtitle={`${rows.length} of ${s.sensors.length} sensors`}
+          <Panel className="mt-12" title="Sensor readings" subtitle={`${rows.length} of ${s.sensors.length} sensors`}
             actions={
               <div className="flex flex-wrap gap-3 text-sm">
                 <label>Level{" "}
@@ -72,7 +73,7 @@ export function LatestConditions() {
               </div>}>
             <div className="max-h-[560px] overflow-auto">
               <table className="w-full text-left text-sm">
-                <thead className="sticky top-0 bg-surface text-ink-2">
+                <thead className="sticky top-0 bg-paper text-ink-2">
                   <tr className="border-b border-rule">
                     <th className="py-2 pr-3 font-medium">Sensor</th><th className="py-2 pr-3 text-right font-medium">Speed</th>
                     <th className="py-2 pr-3 text-right font-medium">Free-flow speed</th><th className="py-2 pr-3 text-right font-medium">Share of free flow</th>
