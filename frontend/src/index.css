@@ -29,6 +29,7 @@
   --c-nodata: #4a5563;
   --c-rail-ink: #b9c4cf;
   --c-rail-ink-2: #8794a3;
+  --c-rail-focus: #7cb0ff;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -49,6 +50,7 @@
   --c-nodata: #b9c0c8;
   --c-rail-ink: #c9d1da;
   --c-rail-ink-2: #9aa6b2;
+  --c-rail-focus: #7cb0ff; /* the rail stays dark in the light theme */
 }
 
 @theme {
@@ -86,6 +88,8 @@ html {
 h1, h2, h3, .font-display { font-family: var(--font-display); }
 
 :focus-visible { outline: 2px solid var(--color-shield); outline-offset: 2px; }
+/* rail, phone top bar and bottom bar are dark in both themes */
+.bg-asphalt :focus-visible, .bg-asphalt\/95 :focus-visible { outline-color: var(--c-rail-focus); }
 
 .nodata-hatch {
   background: repeating-linear-gradient(45deg, var(--color-nodata) 0 2px, transparent 2px 4px);

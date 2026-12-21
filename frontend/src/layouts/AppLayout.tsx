@@ -89,8 +89,12 @@ export function AppLayout() {
       </aside>
 
       {/* phone top bar */}
-      <header className="flex items-center justify-between bg-asphalt px-4 py-3 text-rail-ink lg:hidden">
-        <Brand />
+      <header className="flex items-center justify-between gap-3 bg-asphalt px-4 py-3 text-rail-ink lg:hidden">
+        <div>
+          <Brand />
+          {/* the desktop rail's "not a live feed" note is hidden on phones, so say it here */}
+          <p className="mt-1.5 pl-11 text-[11px] text-rail-ink-2">Recorded 2012 data, not live</p>
+        </div>
         <ThemeToggle />
       </header>
 

@@ -34,4 +34,11 @@ describe("layout", () => {
     go("/");
     expect((await screen.findAllByRole("button", { name: /theme/i })).length).toBeGreaterThan(0);
   });
+
+  it("phone top bar says the data is historical, outside any collapsed notes", async () => {
+    go("/");
+    const label = await screen.findByText("Recorded 2012 data, not live");
+    expect(label.closest("details")).toBeNull();
+    expect(label.closest("header")).not.toBeNull();
+  });
 });

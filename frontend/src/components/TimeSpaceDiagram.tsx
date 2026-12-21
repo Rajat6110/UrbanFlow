@@ -78,14 +78,24 @@ export function TimeSpaceDiagram({ data, height = 300, onSelect }: { data: TimeS
     });
   }, [grid, data.timestamps, width, height, plotH, rows, cols, colors]);
 
-  const onMove = (e: React.MouseEvent) => {
-    const r = (e.target as HTMLElement).getBoundingClientRect();
+  /** Cell under a pointer or click event, computed from the event itself (taps have no prior hover). */
+  const cellAt = (e: { clientX: number; clientY: number; currentTarget: EventTarget }) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
     const col = Math.floor((x / width) * cols);
     const row = Math.floor((y / plotH) * rows);
-    if (row < 0 || row >= rows || col < 0 || col >= cols) return setHover(null);
-    setHover({ x, y, row, col, scroll: wrap.current?.scrollLeft ?? 0 });
+    if (row < 0 || row >= rows || col < 0 || col >= cols) return null;
+    return { x, y, row, col, scroll: wrap.current?.scrollLeft ?? 0 };
+  };
+  const onPointer = (e: React.PointerEvent) => setHover(cellAt(e));
+  // keep the readout after a tap; only a mouse leaving the chart clears it
+  const onLeave = (e: React.PointerEvent) => { if (e.pointerType !== "touch") setHover(null); };
+  const onClick = (e: React.MouseEvent) => {
+    const c = cellAt(e);
+    if (!c) return;
+    setHover(c);
+    onSelect?.(data.sensors[c.row * group].sensor_id);
   };
 
   const h = hover && {
@@ -95,8 +105,8 @@ export function TimeSpaceDiagram({ data, height = 300, onSelect }: { data: TimeS
   };
   return (
     <div ref={wrap} className="relative overflow-x-auto">
-      <canvas ref={canvas} style={{ width, height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)}
-        onClick={() => h && onSelect?.(h.sensors[0].sensor_id)} className={onSelect ? "cursor-pointer" : ""}
+      <canvas ref={canvas} style={{ width, height }} onPointerMove={onPointer} onPointerDown={onPointer} onPointerLeave={onLeave}
+        onClick={onClick} className={onSelect ? "cursor-pointer" : ""}
         role="img" aria-label={`Time-space diagram of congestion level for ${data.sensors.length} sensors over ${cols} fifteen-minute intervals`} />
       {h && (
         <div className="pointer-events-none absolute z-10 rounded-md border border-rule bg-surface px-2.5 py-1.5 text-xs text-ink shadow-lg"
