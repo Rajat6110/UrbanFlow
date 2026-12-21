@@ -1,20 +1,26 @@
 import type { ReactNode } from "react";
 
-export function Panel({ title, subtitle, actions, children, className = "" }: {
+/**
+ * A titled section. "plain" (default) separates content by spacing and a heading only;
+ * "boxed" keeps a bordered surface, used where it groups controls or dense tables.
+ */
+export function Panel({ title, subtitle, actions, children, className = "", variant = "plain" }: {
   title?: string; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
+  variant?: "plain" | "boxed";
 }) {
+  const boxed = variant === "boxed";
   return (
-    <section className={`rounded-md border border-rule bg-surface ${className}`}>
+    <section className={`${boxed ? "rounded-lg border border-rule bg-surface" : ""} ${className}`}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-rule px-4 py-3">
-          <div>
-            {title && <h2 className="text-[15px] font-semibold leading-tight">{title}</h2>}
-            {subtitle && <p className="mt-0.5 text-sm text-ink-2">{subtitle}</p>}
+        <header className={`flex flex-wrap items-start justify-between gap-3 ${boxed ? "border-b border-rule px-4 py-3" : "mb-3"}`}>
+          <div className="min-w-0">
+            {title && <h2 className="text-[16px] font-semibold leading-tight">{title}</h2>}
+            {subtitle && <p className="mt-0.5 max-w-3xl text-sm text-ink-2">{subtitle}</p>}
           </div>
           {actions}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className={boxed ? "p-4" : ""}>{children}</div>
     </section>
   );
 }
