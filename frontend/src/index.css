@@ -22,7 +22,7 @@
   --c-shield: #7cb0ff;
   --c-shield-soft: #1c2b40;
   /* congestion status (reference status palette, dark steps) - never reused for data series */
-  --c-free: #0aac23;
+  --c-free: #2f8a57; /* muted: free flow is the normal state and should recede */
   --c-moderate: #fbb315;
   --c-heavy: #f18a59;
   --c-severe: #dc3c3d;

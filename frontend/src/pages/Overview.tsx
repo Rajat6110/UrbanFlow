@@ -24,29 +24,36 @@ export function Overview() {
   return (
     <div>
       <PageHeader title="Network overview"
-        intro={o ? <>Conditions across {o.n_sensors} highway detectors up to the last recorded reading, {formatTimestamp(o.latest_timestamp)}. This is a historical dataset, so “now” means the end of the recording.</> : "Loading the network summary."} />
+        intro={o ? <>Last recorded conditions across {o.n_sensors} highway detectors, {formatTimestamp(o.latest_timestamp)}.</> : "Loading the network summary."}
+        about={<>
+          <p>The data is historical (1 March to 27 June 2012), so “now” means the last recorded reading, not live traffic.</p>
+          <p>Speeds are sensor-level readings from single loop detectors. Congestion levels compare each reading with that sensor’s own free-flow speed; the levels are project-defined, not an official standard.</p>
+        </>} />
       {ov.error && <ErrorState error={ov.error} />}
 
+      {o && (
+        <div className="mb-8 grid grid-cols-2 gap-y-6 md:grid-cols-4 md:divide-x md:divide-rule">
+          <KpiTile size="lg" label="Sensors monitored" value={o.n_sensors} detail={`${o.observed_sensors} reporting at the last reading`} />
+          <KpiTile size="lg" label="Network mean speed" value={formatSpeed(o.network_mean_speed)} detail={`at ${formatClock(o.latest_timestamp)}, sensor average`} />
+          <KpiTile size="lg" label="Forecast in 30 minutes" value={formatSpeed(o.predicted_30min.network_mean_speed)} detail="XGBoost, mean of all sensors" />
+          <KpiTile size="lg" label="Anomaly events" value={Object.values(o.anomaly_counts).reduce((a, b) => a + b, 0).toLocaleString()}
+            detail={<Link className="text-shield underline" to="/anomalies">{(o.anomaly_counts.traffic ?? 0).toLocaleString()} network slowdowns</Link>} />
+        </div>
+      )}
+
       <Panel title="The last 24 recorded hours, sensor by sensor"
-        subtitle="Each row is one detector, each column 15 minutes. Rows are ordered so that sensors close together on the road network sit next to each other, so a jam that spreads along a corridor shows as a band."
+        subtitle="One row per detector, one column per 15 minutes. Road neighbours sit next to each other, so a spreading jam shows as a band."
         actions={<LevelLegend />}>
         {ts.error ? <ErrorState error={ts.error} /> : ts.data ? (
-          <TimeSpaceDiagram data={ts.data} height={320} onSelect={(id) => nav(`/forecast?sensor=${id}`)} />
+          <TimeSpaceDiagram data={ts.data} height={440} onSelect={(id) => nav(`/forecast?sensor=${id}`)} />
         ) : <LoadingState />}
-        <div className="mt-3"><DataNote>Colour shows speed as a share of each sensor’s own free-flow speed (project-defined levels). Grey cells had no reading. Select a cell to forecast that sensor.</DataNote></div>
+        <div className="mt-3"><DataNote>Colour is speed as a share of the sensor’s free-flow speed. Grey cells had no reading. Select a cell to forecast that sensor.</DataNote></div>
       </Panel>
 
       {!o ? (!ov.error && <LoadingState />) : (
         <>
-          <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 rounded-md border border-rule bg-surface p-5 md:grid-cols-4">
-            <KpiTile label="Sensors monitored" value={o.n_sensors} detail={`${o.observed_sensors} reporting at the last reading`} />
-            <KpiTile label="Network mean speed" value={formatSpeed(o.network_mean_speed)} detail={`at ${formatClock(o.latest_timestamp)}, sensor average`} />
-            <KpiTile label="Forecast in 30 minutes" value={formatSpeed(o.predicted_30min.network_mean_speed)} detail="XGBoost, mean of all sensors" />
-            <KpiTile label="Anomaly events detected" value={Object.values(o.anomaly_counts).reduce((a, b) => a + b, 0).toLocaleString()}
-              detail={<Link className="text-shield underline" to="/anomalies">{(o.anomaly_counts.traffic ?? 0).toLocaleString()} network slowdowns</Link>} />
-          </div>
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-[1.2fr_1fr]">
+          <div className="mt-12 grid gap-10 xl:grid-cols-[1.2fr_1fr]">
             <Panel title="Network speed, last 24 hours" subtitle="Mean of reporting sensors, against the typical speed for the same time of the week (training period).">
               <div className="h-60">
                 <ResponsiveContainer>
@@ -74,7 +81,7 @@ export function Overview() {
             </Panel>
           </div>
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-3">
+          <div className="mt-12 grid gap-10 xl:grid-cols-3">
             <Panel title="Slowest sensors at the last reading">
               <ul className="divide-y divide-rule text-sm">
                 {o.most_congested_now.slice(0, 8).map((s) => (

@@ -13,7 +13,7 @@ describe("page content from the API", () => {
     go("/");
     expect(await screen.findByText("207")).toBeInTheDocument();
     expect(screen.getByText("61.2 mph")).toBeInTheDocument();
-    expect(screen.getByText(/historical dataset/i)).toBeInTheDocument();
+    expect(screen.getByText(/not live traffic/i)).toBeInTheDocument(); // honesty label kept, now under About this data
     expect(screen.getByRole("img", { name: /time-space diagram/i })).toBeInTheDocument();
   });
 

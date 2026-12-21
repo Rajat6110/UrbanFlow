@@ -26,7 +26,7 @@ const COLORS: Record<Theme, ThemeColors> = {
   dark: {
     surface: "#18212b", paper: "#10171f", ink: "#e8edf2", ink2: "#a9b4c0", ink3: "#8794a3", rule: "#2a3644",
     grid: "#243040", axis: "#3a4757", accent: "#7cb0ff", nodata: "#4a5563", empty: "#222c38",
-    levels: { "Free flow": "#0aac23", Moderate: "#fbb315", Heavy: "#f18a59", Severe: "#dc3c3d", none: "#4a5563" },
+    levels: { "Free flow": "#2f8a57", Moderate: "#fbb315", Heavy: "#f18a59", Severe: "#dc3c3d", none: "#4a5563" },
     series: SERIES_DARK,
     ramp: ["#1757ac", "#2370cd", "#338ced", "#6aabf1", "#b6d5f8"],
   },

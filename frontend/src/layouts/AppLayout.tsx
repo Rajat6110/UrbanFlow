@@ -61,7 +61,7 @@ export function AppLayout() {
   const health = useApi(() => api.health(), []);
   const h = health.data;
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[232px_1fr]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
       {/* desktop rail */}
       <aside className="hidden bg-asphalt text-rail-ink lg:block">
         <div className="sticky top-0 flex h-screen flex-col overflow-y-auto px-3 py-6">
@@ -102,12 +102,12 @@ export function AppLayout() {
       <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 z-[1000] border-t border-asphalt-2 bg-asphalt/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         <ul className="flex overflow-x-auto">
           {NAV.map((n) => (
-            <li key={n.to} className="min-w-[4.6rem] flex-1">
+            <li key={n.to} className="min-w-[3.3rem] flex-1">
               <NavLink to={n.to} end={n.end}
-                className={({ isActive }) => `flex flex-col items-center gap-1 px-1 py-2 text-[11px] ${isActive ? "text-white" : "text-rail-ink-2"}`}>
+                className={({ isActive }) => `flex flex-col items-center gap-1 px-0.5 py-2 text-[10.5px] ${isActive ? "text-white" : "text-rail-ink-2"}`}>
                 {({ isActive }) => (
                   <>
-                    <span className={`rounded-full px-3 py-0.5 ${isActive ? "bg-asphalt-2" : ""}`}><Icon name={n.icon} /></span>
+                    <span className={`rounded-full px-2.5 py-0.5 ${isActive ? "bg-asphalt-2" : ""}`}><Icon name={n.icon} /></span>
                     {n.short}
                   </>
                 )}
